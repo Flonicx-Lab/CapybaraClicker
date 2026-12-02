@@ -77,5 +77,5 @@ Unity에서 더 지키는 것:
 ## 작업 방식
 
 - 요청받은 범위 밖의 파일을 고치지 않는다.
-- 규칙은 이 파일에만 더한다. AGENTS.md와 GEMINI.md는 이 파일을 불러온다.
+- 규칙은 CLAUDE.md와 AGENTS.md에 같은 내용으로 더한다. 두 파일은 첫 줄 제목만 다르다. GEMINI.md는 CLAUDE.md를 불러온다.
 - 코드를 고친 뒤에는 unity-editor-mcp로 Unity Console에 컴파일 오류가 없는지 확인한다.

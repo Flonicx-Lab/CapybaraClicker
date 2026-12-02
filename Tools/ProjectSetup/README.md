@@ -44,7 +44,7 @@ Gemini 리뷰는 저장소 시크릿 `GEMINI_API_KEY`가 있어야 동작한다.
 | `.husky/pre-commit` | 바이너리 씬 차단, 코드 규칙 검사 |
 | `.husky/commit-msg` | `type: 설명` 형식 검사 |
 | `CLAUDE.md` | 공통 규칙. 프로젝트 절은 `/init`으로 더한다 |
-| `AGENTS.md` | Codex · Antigravity가 `CLAUDE.md`를 읽게 하는 안내 |
+| `AGENTS.md` | Codex · Antigravity용 규칙. `CLAUDE.md`와 같은 내용이며 제목만 다르다 |
 | `GEMINI.md` | Gemini 리뷰 지침. `CLAUDE.md`를 불러온다 |
 | `.github/workflows/*.yml` | 위 표의 GitHub Actions |
 | `.github/pull_request_template.md` | Team 전용 PR 양식 |
