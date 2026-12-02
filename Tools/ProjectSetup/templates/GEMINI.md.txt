@@ -1,6 +1,6 @@
 # GEMINI.md
 
-이 저장소는 Unity와 C#으로 만드는 게임 프로젝트다. 코드 규칙은 CLAUDE.md를 따른다.
+규칙은 CLAUDE.md를 따른다. 이 파일에는 리뷰 지침만 더한다.
 
 @./CLAUDE.md
 

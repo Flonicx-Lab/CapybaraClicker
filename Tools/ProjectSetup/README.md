@@ -13,7 +13,7 @@ Unity 프로젝트에 Claude Code · Git · Husky.Net 하네스를 설치한다.
 | `setup.bat -Mode Team` | 팀용 GitHub 구성으로 설치한다. 기본값 `Personal` |
 | `setup.bat -ScriptDir "Assets/02_Scripts"` | 코드 검사 폴더를 바꾼다. 기본값 `Assets/01_Script` |
 | `setup.bat -SkipUnity` | Unity CLI 단계를 건너뛴다 |
-| `setup.bat -Force` | 이미 있는 규칙·훅 파일을 템플릿으로 덮어쓴다 |
+| `setup.bat -Force` | 검사·훅·워크플로 파일을 템플릿으로 덮어쓴다. `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`는 덮어쓰지 않는다 |
 
 여러 번 실행해도 된다. 이미 있는 파일은 유지하고, `.gitignore`와 `.gitattributes`는 빠진 줄만 더한다. 새로 Clone한 팀원도 한 번 실행한다.
 
@@ -56,3 +56,32 @@ Gemini 리뷰는 저장소 시크릿 `GEMINI_API_KEY`가 있어야 동작한다.
 1. Rider에서 `Ctrl + Esc`로 Claude Code를 열고 로그인, 폴더 신뢰, `manual mode` 확인
 2. Claude Code에서 `/init`으로 `CLAUDE.md`에 게임 · 범위 · 용어 · 파일 자리 절을 더함
 3. Claude Code를 다시 열고 `/mcp`에서 `unity-editor-mcp` 연결 확인
+
+## 주의사항
+
+### 공통
+
+- 실행 위치는 프로젝트 루트(`Assets`가 있는 폴더)다. 상위 폴더가 이미 Git 저장소면 중단한다.
+- .NET은 Runtime이 아니라 SDK를 설치한다.
+- Unity 에디터를 열어 둔 채 실행한다. Pipeline 패키지는 에디터가 불러와야 동작한다.
+- 스크립트 폴더가 `Assets/01_Script`가 아니면 처음부터 `-ScriptDir`을 준다. 나중에 바꾸면 `-ScriptDir 새경로 -Force`로 다시 실행한다.
+- `CLAUDE.md`는 지침만 적는다. "아직 없음", "현재 ~만 있다" 같은 상태는 금방 틀어지므로 적지 않는다. 게임·범위·용어·파일 자리는 에셋을 들인 뒤 지침 형태로 더한다.
+- Clone한 직후에는 훅이 꺼져 있다. 반드시 `setup.bat`을 한 번 실행한다.
+- 커밋 메시지는 `type: 설명`이다. 예: `feat: 카피바라 클릭 구현`
+- 씬은 Force Text(YAML)로 저장한다. 바이너리 씬은 커밋이 막힌다.
+- `git commit --no-verify`로 훅을 건너뛰지 않는다. 건너뛰어도 GitHub의 Code Style 검사에서 실패로 표시된다.
+- Claude Code 로그인과 `/mcp` 연결 확인은 직접 한다.
+
+### 개인용 (Personal)
+
+- `GEMINI_API_KEY`가 없으면 Gemini 리뷰 작업이 실패로 표시된다. 코드 규칙 검사는 키 없이 동작한다.
+- 리뷰는 검사 폴더의 `.cs`가 바뀐 Push마다 Gemini API를 한 번 부른다. 잦은 Push는 사용량을 늘린다. 작은 커밋은 모아서 Push한다.
+- 리뷰 결과는 GitHub의 커밋 페이지 댓글과 Actions 요약에 있다.
+
+### 팀용 (Team)
+
+- GitHub 저장소 Settings > Branches에서 main에 PR 필수 규칙을 건다. 걸지 않으면 main에 바로 Push해 리뷰를 건너뛸 수 있다.
+- 시크릿 `GEMINI_API_KEY`는 저장소 관리자가 한 번만 등록한다.
+- 팀원은 Clone 뒤 같은 모드로 `setup.bat -Mode Team`을 실행한다. 모드를 빼면 개인용 Push 리뷰 파일이 생긴다.
+- 초안(Draft) PR은 리뷰하지 않는다. Ready for review로 바꾸면 실행된다.
+- 포크에서 보낸 PR에는 시크릿이 전달되지 않아 Gemini 리뷰가 동작하지 않는다.
