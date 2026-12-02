@@ -33,6 +33,6 @@ public class AutoClicker : MonoBehaviour
         }
 
         _elapsed = 0f;
-        _capybara.Hit(1);
+        _capybara.Hit(GameManager.Instance.AutoPower);
     }
 }
