@@ -387,10 +387,9 @@ if ($Warnings.Count -eq 0) {
 Write-Host '=================================================='
 Write-Host '직접 할 일:'
 Write-Host '  1. Rider에서 Ctrl + Esc로 Claude Code를 열고 로그인, 폴더 신뢰, manual mode 확인'
-Write-Host '  2. Claude Code에서 /init으로 CLAUDE.md에 프로젝트 절(게임, 범위, 용어, 파일 자리)을 더함'
-Write-Host '  3. Claude Code를 다시 열고 /mcp에서 unity-editor-mcp 연결 확인'
-Write-Host '  4. 새로 Clone한 사람도 프로젝트 루트에서 setup.bat을 한 번 실행'
+Write-Host '  2. Claude Code를 다시 열고 /mcp에서 unity-editor-mcp 연결 확인'
+Write-Host '  3. 새로 Clone한 사람도 프로젝트 루트에서 setup.bat을 한 번 실행'
 if ($Mode -eq 'Team') {
-    Write-Host '  5. GitHub 저장소 Settings > Branches에서 main에 PR 필수 규칙을 걸면 PR 리뷰를 건너뛸 수 없음'
+    Write-Host '  4. GitHub 저장소 Settings > Branches에서 main에 PR 필수 규칙을 걸면 PR 리뷰를 건너뛸 수 없음'
 }
 exit 0

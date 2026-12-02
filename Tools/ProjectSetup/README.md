@@ -43,7 +43,7 @@ Gemini 리뷰는 저장소 시크릿 `GEMINI_API_KEY`가 있어야 동작한다.
 | `.config/dotnet-tools.json` | Husky.Net 버전 고정 |
 | `.husky/pre-commit` | 바이너리 씬 차단, 코드 규칙 검사 |
 | `.husky/commit-msg` | `type: 설명` 형식 검사 |
-| `CLAUDE.md` | 공통 규칙. 프로젝트 절은 `/init`으로 더한다 |
+| `CLAUDE.md` | 공통 규칙 |
 | `AGENTS.md` | Codex · Antigravity용 규칙. `CLAUDE.md`와 같은 내용이며 제목만 다르다 |
 | `GEMINI.md` | Gemini 리뷰 지침. `CLAUDE.md`를 불러온다 |
 | `.github/workflows/*.yml` | 위 표의 GitHub Actions |
@@ -54,8 +54,7 @@ Gemini 리뷰는 저장소 시크릿 `GEMINI_API_KEY`가 있어야 동작한다.
 설치 스크립트가 대신할 수 없는 단계다.
 
 1. Rider에서 `Ctrl + Esc`로 Claude Code를 열고 로그인, 폴더 신뢰, `manual mode` 확인
-2. Claude Code에서 `/init`으로 `CLAUDE.md`에 게임 · 범위 · 용어 · 파일 자리 절을 더함
-3. Claude Code를 다시 열고 `/mcp`에서 `unity-editor-mcp` 연결 확인
+2. Claude Code를 다시 열고 `/mcp`에서 `unity-editor-mcp` 연결 확인
 
 ## 주의사항
 
@@ -65,7 +64,7 @@ Gemini 리뷰는 저장소 시크릿 `GEMINI_API_KEY`가 있어야 동작한다.
 - .NET은 Runtime이 아니라 SDK를 설치한다.
 - Unity 에디터를 열어 둔 채 실행한다. Pipeline 패키지는 에디터가 불러와야 동작한다.
 - 스크립트 폴더가 `Assets/01_Script`가 아니면 처음부터 `-ScriptDir`을 준다. 나중에 바꾸면 `-ScriptDir 새경로 -Force`로 다시 실행한다.
-- `CLAUDE.md`는 지침만 적는다. "아직 없음", "현재 ~만 있다" 같은 상태는 금방 틀어지므로 적지 않는다. 게임·범위·용어·파일 자리는 에셋을 들인 뒤 지침 형태로 더한다.
+- `CLAUDE.md`는 지침만 적는다. "아직 없음", "현재 ~만 있다" 같은 상태는 금방 틀어지므로 적지 않는다.
 - Clone한 직후에는 훅이 꺼져 있다. 반드시 `setup.bat`을 한 번 실행한다.
 - 커밋 메시지는 `type: 설명`이다. 예: `feat: 카피바라 클릭 구현`
 - 씬은 Force Text(YAML)로 저장한다. 바이너리 씬은 커밋이 막힌다.
