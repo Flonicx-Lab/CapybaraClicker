@@ -34,7 +34,8 @@
     Unity CLI 단계를 건너뛴다.
 
 .PARAMETER Force
-    이미 있는 규칙 · 훅 파일을 템플릿으로 덮어쓴다.
+    이미 있는 검사 · 훅 · 워크플로 파일을 템플릿으로 덮어쓴다.
+    CLAUDE.md, AGENTS.md, GEMINI.md는 직접 고친 내용을 지키기 위해 덮어쓰지 않는다.
 
 .EXAMPLE
     setup.bat
@@ -118,10 +119,10 @@ function Write-ProjectFile([string]$Relative, [string]$Text) {
     [System.IO.File]::WriteAllText($full, $Text, $Utf8NoBom)
 }
 
-# 파일이 없을 때만 만든다. -Force면 덮어쓴다.
-function Install-Template([string]$Name, [string]$Relative) {
+# 파일이 없을 때만 만든다. -Force면 덮어쓴다. -Keep 파일은 -Force여도 유지한다.
+function Install-Template([string]$Name, [string]$Relative, [switch]$Keep) {
     $full = Join-Path $ProjectRoot $Relative
-    if ((Test-Path -LiteralPath $full) -and -not $Force) {
+    if ((Test-Path -LiteralPath $full) -and ($Keep -or -not $Force)) {
         Write-Skip "$Relative 이미 있음, 유지"
         return
     }
@@ -212,9 +213,9 @@ Install-Template 'dotnet-tools.json.txt'      '.config/dotnet-tools.json'
 Install-Template 'husky/pre-commit'           '.husky/pre-commit'
 Install-Template 'husky/commit-msg'           '.husky/commit-msg'
 Install-Template 'husky/task-runner.json'     '.husky/task-runner.json'
-Install-Template 'CLAUDE.md.txt'              'CLAUDE.md'
-Install-Template 'AGENTS.md.txt'              'AGENTS.md'
-Install-Template 'GEMINI.md.txt'              'GEMINI.md'
+Install-Template 'CLAUDE.md.txt'              'CLAUDE.md' -Keep
+Install-Template 'AGENTS.md.txt'              'AGENTS.md' -Keep
+Install-Template 'GEMINI.md.txt'              'GEMINI.md' -Keep
 Install-Template 'github/workflows/code-style.yml' '.github/workflows/code-style.yml'
 if ($Mode -eq 'Team') {
     Install-Template 'github/workflows/gemini-pr-review.yml' '.github/workflows/gemini-pr-review.yml'
