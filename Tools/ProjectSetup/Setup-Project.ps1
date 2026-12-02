@@ -221,6 +221,13 @@ Install-Template 'AGENTS.md.txt'              'AGENTS.md' -Keep
 Install-Template 'GEMINI.md.txt'              'GEMINI.md' -Keep
 Install-Template 'docs/코드스타일_규칙서.md'  'Docs/코드스타일_규칙서.md' -Keep
 Install-Template 'docs/코드스타일_요약.md'    'Docs/코드스타일_요약.md' -Keep
+# 에디터 도구: templates/editor 아래 구조 그대로 <검사 폴더>/Editor에 둔다.
+$editorTemplateRoot = Join-Path $TemplateRoot 'editor'
+foreach ($file in Get-ChildItem -LiteralPath $editorTemplateRoot -Recurse -File -Filter '*.cs.txt') {
+    $name = $file.FullName.Substring($TemplateRoot.Length + 1).Replace('\', '/')
+    $relative = $name.Substring('editor/'.Length) -replace '\.txt$', ''
+    Install-Template $name "$ScriptDir/Editor/$relative" -Keep
+}
 Install-Template 'github/workflows/code-style.yml' '.github/workflows/code-style.yml'
 if ($Mode -eq 'Team') {
     Install-Template 'github/workflows/gemini-pr-review.yml' '.github/workflows/gemini-pr-review.yml'
