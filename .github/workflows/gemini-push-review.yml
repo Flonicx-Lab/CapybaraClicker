@@ -1,0 +1,102 @@
+name: Gemini Push Review
+
+# PR 없이 Push한 커밋의 C# 변경을 Gemini가 리뷰한다.
+# 결과는 Actions 요약과 커밋 댓글에 남는다.
+# 저장소 Settings > Secrets and variables > Actions에 GEMINI_API_KEY가 있어야 한다.
+on:
+  push:
+    paths:
+      - 'Assets/01_Script/**/*.cs'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gemini-push-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Review pushed C# changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Create push diff
+        id: diff
+        shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: |
+          # 새 브랜치의 첫 Push이거나 강제 Push로 이전 커밋이 없으면 직전 커밋과 비교한다.
+          if [[ "${BEFORE_SHA}" =~ ^0+$ ]] || ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            if git rev-parse --verify -q "${AFTER_SHA}^" >/dev/null; then
+              BEFORE_SHA="${AFTER_SHA}^"
+            else
+              BEFORE_SHA="$(git hash-object -t tree /dev/null)"
+            fi
+          fi
+          git diff --no-ext-diff --unified=40 "${BEFORE_SHA}" "${AFTER_SHA}" \
+            -- ':(glob)Assets/01_Script/**/*.cs' > pr.diff
+          if [[ -s pr.diff ]]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Gemini review
+        if: steps.diff.outputs.has_changes == 'true'
+        id: gemini_review
+        uses: google-github-actions/run-gemini-cli@v0.1.22
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_model: gemini-3.1-flash-lite
+          prompt: |
+            pr.diff는 Push된 커밋의 C# 변경사항입니다. GEMINI.md의 지침에 따라 한국어로 리뷰하세요.
+            파일을 수정하거나 커밋하지 마세요.
+
+      - name: Add review to Actions summary
+        if: always()
+        shell: bash
+        env:
+          REVIEW_BODY: ${{ steps.gemini_review.outputs.summary }}
+          REVIEW_ERROR: ${{ steps.gemini_review.outputs.error }}
+          HAS_CHANGES: ${{ steps.diff.outputs.has_changes }}
+        run: |
+          {
+            echo "## Gemini Push Review"
+            echo
+            if [[ -n "${REVIEW_BODY}" ]]; then
+              printf '%s\n' "${REVIEW_BODY}"
+            elif [[ "${HAS_CHANGES}" == "false" ]]; then
+              echo "리뷰할 C# 변경사항이 없습니다."
+            else
+              echo "Gemini 리뷰 결과가 생성되지 않았습니다."
+            fi
+            if [[ -n "${REVIEW_ERROR}" ]]; then
+              echo
+              echo "### Error"
+              printf '%s\n' "${REVIEW_ERROR}"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post commit comment
+        if: steps.gemini_review.outputs.summary != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_BODY: ${{ steps.gemini_review.outputs.summary }}
+        run: |
+          printf '## Gemini AI Code Review\n\n%s\n' "${REVIEW_BODY}" > review.md
+          gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" -F body=@review.md

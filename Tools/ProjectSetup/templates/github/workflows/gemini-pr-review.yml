@@ -1,0 +1,103 @@
+name: Gemini PR Review
+
+# PR의 C# 변경을 Gemini가 리뷰하고 PR에 댓글로 남긴다.
+# 저장소 Settings > Secrets and variables > Actions에 GEMINI_API_KEY가 있어야 한다.
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+    paths:
+      - '{{SCRIPT_DIR}}/**/*.cs'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: gemini-pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Review C# pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event.pull_request.draft == false
+
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Create pull request diff
+        id: diff
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --no-ext-diff --unified=40 "${BASE_SHA}...${HEAD_SHA}" \
+            -- ':(glob){{SCRIPT_DIR}}/**/*.cs' > pr.diff
+          if [[ -s pr.diff ]]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Gemini review
+        if: steps.diff.outputs.has_changes == 'true'
+        id: gemini_review
+        uses: google-github-actions/run-gemini-cli@v0.1.22
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_model: gemini-3.1-flash-lite
+          github_pr_number: ${{ github.event.pull_request.number }}
+          prompt: |
+            pr.diff의 C# 변경사항을 GEMINI.md의 지침에 따라 한국어로 리뷰하세요.
+            파일을 수정하거나 커밋하지 마세요.
+
+      - name: Add review to Actions summary
+        if: always()
+        shell: bash
+        env:
+          REVIEW_BODY: ${{ steps.gemini_review.outputs.summary }}
+          REVIEW_ERROR: ${{ steps.gemini_review.outputs.error }}
+          HAS_CHANGES: ${{ steps.diff.outputs.has_changes }}
+        run: |
+          {
+            echo "## Gemini PR Review"
+            echo
+            if [[ -n "${REVIEW_BODY}" ]]; then
+              printf '%s\n' "${REVIEW_BODY}"
+            elif [[ "${HAS_CHANGES}" == "false" ]]; then
+              echo "리뷰할 C# 변경사항이 없습니다."
+            else
+              echo "Gemini 리뷰 결과가 생성되지 않았습니다."
+            fi
+            if [[ -n "${REVIEW_ERROR}" ]]; then
+              echo
+              echo "### Error"
+              printf '%s\n' "${REVIEW_ERROR}"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post review comment
+        if: steps.gemini_review.outputs.summary != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_BODY: ${{ steps.gemini_review.outputs.summary }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          printf '## Gemini AI Code Review\n\n%s\n' "${REVIEW_BODY}" > review.md
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file review.md

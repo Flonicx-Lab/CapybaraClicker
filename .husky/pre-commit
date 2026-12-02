@@ -1,0 +1,28 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+# 1. Unity 씬은 Force Text(YAML)로 커밋한다. 바이너리 씬은 검토와 병합이 안 되므로 막는다.
+git diff --cached --name-only --diff-filter=ACMR -- '*.unity' | while IFS= read -r scene; do
+    if ! git show ":$scene" | head -n 1 | grep -q '^%YAML'; then
+        echo "[pre-commit] YAML이 아닌 Unity 씬입니다: $scene"
+        echo "Project Settings > Editor > Asset Serialization을 Force Text로 두고 씬을 다시 저장하세요."
+        exit 1
+    fi
+done || exit 1
+
+# 2. 검사 대상 폴더의 C# 파일이 커밋에 없으면 코드 검사를 건너뛴다.
+SCRIPT_DIR='Assets/01_Script'
+if ! git diff --cached --name-only --diff-filter=ACMR -- "$SCRIPT_DIR" | grep -q '\.cs$'; then
+    exit 0
+fi
+
+# 3. GitHub Desktop처럼 PATH가 짧은 환경에서도 dotnet을 찾는다.
+export PATH="$PATH:/c/Program Files/dotnet:/usr/local/share/dotnet:$HOME/.dotnet"
+if ! command -v dotnet >/dev/null 2>&1; then
+    echo "[pre-commit] dotnet을 찾지 못했습니다. .NET SDK를 설치한 뒤 다시 커밋하세요."
+    exit 1
+fi
+
+# 4. .editorconfig 규칙 위반이 있으면 커밋을 멈춘다.
+echo "[pre-commit] C# 코드 규칙 검사: $SCRIPT_DIR"
+dotnet format Tools/Lint/Lint.csproj --verify-no-changes --severity warn

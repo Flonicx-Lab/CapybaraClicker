@@ -1,0 +1,34 @@
+name: Code Style
+
+# pre-commit 훅과 같은 코드 규칙 검사를 서버에서 다시 실행한다.
+# 훅을 건너뛴 커밋이나 웹에서 고친 코드도 여기서 잡힌다.
+on:
+  push:
+    paths:
+      - 'Assets/01_Script/**/*.cs'
+      - '.editorconfig'
+      - 'Tools/Lint/Lint.csproj'
+  pull_request:
+    paths:
+      - 'Assets/01_Script/**/*.cs'
+      - '.editorconfig'
+      - 'Tools/Lint/Lint.csproj'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: dotnet format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Check C# code style
+        run: dotnet format Tools/Lint/Lint.csproj --verify-no-changes --severity warn
