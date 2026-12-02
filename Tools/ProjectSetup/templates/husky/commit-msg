@@ -10,7 +10,22 @@ case "$FIRST_LINE" in
         ;;
 esac
 
-printf '%s\n' "$FIRST_LINE" | grep -qE '^(asset|build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^)]+\))?!?: .+' && exit 0
-echo "커밋 메시지는 'type: 설명' 형식이어야 합니다."
-echo "type: asset, build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test"
-exit 1
+# 1. 첫 줄은 'type: 설명' 형식이다.
+if ! printf '%s\n' "$FIRST_LINE" | grep -qE '^(asset|build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^)]+\))?!?: .+'; then
+    echo "커밋 메시지는 'type: 설명' 형식이어야 합니다."
+    echo "type: asset, build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test"
+    exit 1
+fi
+
+# 2. 둘째 줄은 비워 제목과 본문을 나눈다.
+SECOND_LINE=$(sed -n '2p' "$1")
+if [ -n "$SECOND_LINE" ]; then
+    echo "커밋 메시지의 둘째 줄은 비워야 합니다. 제목 다음에 빈 줄을 두고 본문을 쓰세요."
+    exit 1
+fi
+
+# 3. 본문에 왜 바꿨는지 1줄 이상 쓴다. 주석(#) 줄은 세지 않는다.
+if ! tail -n +3 "$1" | grep -v '^#' | grep -q '[^[:space:]]'; then
+    echo "커밋 메시지에 본문이 없습니다. 빈 줄 다음에 왜 바꿨는지 1줄 이상 쓰세요."
+    exit 1
+fi

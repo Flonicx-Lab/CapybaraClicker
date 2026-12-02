@@ -6,14 +6,15 @@
 .DESCRIPTION
     1. 사전 점검: Unity 프로젝트 루트, git, .NET SDK
     2. Claude Code CLI 확인(없으면 설치)
-    3. 규칙 · 검사 파일 생성(.gitignore, .gitattributes, .editorconfig, Tools/Lint, .husky, CLAUDE.md, AGENTS.md, GEMINI.md)
+    3. 규칙 · 검사 파일 생성(.gitignore, .gitattributes, .editorconfig, Tools/Lint, .husky, CLAUDE.md, AGENTS.md, GEMINI.md,
+       Docs/코드스타일_규칙서.md, Docs/코드스타일_요약.md)
        GitHub Actions 생성
          Personal: Push마다 코드 규칙 검사 + Gemini 리뷰(커밋 댓글)
          Team    : Push·PR 코드 규칙 검사 + Gemini PR 리뷰(PR 댓글) + PR 템플릿
     4. Git 저장소 준비(git init -b main)
     5. Husky.Net 설치와 core.hooksPath 연결
     6. Unity CLI 확인, Pipeline 패키지 추가, Claude Code에 unity-editor-mcp 등록
-    7. 검증: 코드 규칙 검사, commit-msg 훅 동작
+    7. 검증: Unity 참조, 코드 규칙 검사, commit-msg 훅 동작
     8. (-Publish) 첫 커밋, 비공개 GitHub 저장소 게시, GEMINI_API_KEY 시크릿 등록
 
     여러 번 실행해도 된다. 이미 있는 파일은 유지하고, .gitignore와 .gitattributes는 빠진 줄만 더한다.
@@ -70,6 +71,8 @@ if (-not $RepoName) { $RepoName = Split-Path $ProjectRoot -Leaf }
 
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $Warnings = New-Object System.Collections.Generic.List[string]
+# commit-msg 훅은 제목 다음 빈 줄과 이유 본문 1줄 이상을 요구한다.
+$SetupCommitMessage = "chore: 프로젝트 셋업과 규칙 추가`n`n코드 규칙, 커밋 검사, AI 지침을 처음부터 적용하기 위해 하네스를 설치한다.`n"
 
 function Write-Step([string]$Number, [string]$Text) {
     Write-Host ''
@@ -216,6 +219,8 @@ Install-Template 'husky/task-runner.json'     '.husky/task-runner.json'
 Install-Template 'CLAUDE.md.txt'              'CLAUDE.md' -Keep
 Install-Template 'AGENTS.md.txt'              'AGENTS.md' -Keep
 Install-Template 'GEMINI.md.txt'              'GEMINI.md' -Keep
+Install-Template 'docs/코드스타일_규칙서.md'  'Docs/코드스타일_규칙서.md' -Keep
+Install-Template 'docs/코드스타일_요약.md'    'Docs/코드스타일_요약.md' -Keep
 Install-Template 'github/workflows/code-style.yml' '.github/workflows/code-style.yml'
 if ($Mode -eq 'Team') {
     Install-Template 'github/workflows/gemini-pr-review.yml' '.github/workflows/gemini-pr-review.yml'
@@ -285,6 +290,14 @@ if ($SkipUnity) {
 # 7. 검증
 # ---------------------------------------------------------------
 Write-Step '7/8' '검증'
+# Unity 참조가 없으면 pre-commit 훅이 C# 커밋을 막는다. var 규칙을 Unity 타입에서 판정하려면 필요하다.
+$hasUnityReferences = (& dotnet msbuild 'Tools/Lint/Lint.csproj' -getProperty:HasUnityReferences 2>$null | Out-String).Trim()
+if ($hasUnityReferences -eq 'true') {
+    Write-Ok 'Unity 참조 확인 (UnityEngine, Library/ScriptAssemblies)'
+} else {
+    Add-Warning 'Unity 참조를 찾지 못했습니다. 프로젝트 버전의 Unity를 Hub 기본 위치에 설치하고 프로젝트를 한 번 연 뒤 다시 실행하세요. 그 전에는 C# 커밋이 훅에서 막힙니다.'
+}
+
 & dotnet format 'Tools/Lint/Lint.csproj' --verify-no-changes --severity warn
 if ($LASTEXITCODE -eq 0) {
     Write-Ok "코드 규칙 검사 통과 ($ScriptDir)"
@@ -302,18 +315,22 @@ if (-not $sh) {
     Add-Warning 'Git의 sh.exe를 찾지 못해 commit-msg 훅 검증을 건너뜀.'
 } else {
     $badMsg = [System.IO.Path]::GetTempFileName()
+    $noBodyMsg = [System.IO.Path]::GetTempFileName()
     $goodMsg = [System.IO.Path]::GetTempFileName()
     [System.IO.File]::WriteAllText($badMsg, "Initial commit`n", $Utf8NoBom)
-    [System.IO.File]::WriteAllText($goodMsg, "chore: 프로젝트 셋업과 규칙 추가`n", $Utf8NoBom)
+    [System.IO.File]::WriteAllText($noBodyMsg, "chore: 프로젝트 셋업과 규칙 추가`n", $Utf8NoBom)
+    [System.IO.File]::WriteAllText($goodMsg, $SetupCommitMessage, $Utf8NoBom)
     & $sh '.husky/commit-msg' $badMsg.Replace('\', '/') | Out-Null
     $badCode = $LASTEXITCODE
+    & $sh '.husky/commit-msg' $noBodyMsg.Replace('\', '/') | Out-Null
+    $noBodyCode = $LASTEXITCODE
     & $sh '.husky/commit-msg' $goodMsg.Replace('\', '/') | Out-Null
     $goodCode = $LASTEXITCODE
-    Remove-Item -LiteralPath $badMsg, $goodMsg -ErrorAction SilentlyContinue
-    if ($badCode -ne 0 -and $goodCode -eq 0) {
-        Write-Ok "commit-msg 훅: 'Initial commit' 차단, 'chore: ...' 통과"
+    Remove-Item -LiteralPath $badMsg, $noBodyMsg, $goodMsg -ErrorAction SilentlyContinue
+    if ($badCode -ne 0 -and $noBodyCode -ne 0 -and $goodCode -eq 0) {
+        Write-Ok "commit-msg 훅: 형식 오류 차단, 본문 없는 메시지 차단, 'chore: ...' + 본문 통과"
     } else {
-        Add-Warning "commit-msg 훅 결과가 예상과 다릅니다 (잘못된 메시지 $badCode, 올바른 메시지 $goodCode)."
+        Add-Warning "commit-msg 훅 결과가 예상과 다릅니다 (형식 오류 $badCode, 본문 없음 $noBodyCode, 올바른 메시지 $goodCode)."
     }
 }
 
@@ -334,7 +351,7 @@ if (-not $Publish) {
     if ($LASTEXITCODE -ne 0) {
         $gitDir = (& git rev-parse --absolute-git-dir)
         $msgFile = Join-Path $gitDir 'SETUP_COMMIT_MSG'
-        [System.IO.File]::WriteAllText($msgFile, "chore: 프로젝트 셋업과 규칙 추가`n", $Utf8NoBom)
+        [System.IO.File]::WriteAllText($msgFile, $SetupCommitMessage, $Utf8NoBom)
         & git commit -F $msgFile
         $commitCode = $LASTEXITCODE
         Remove-Item -LiteralPath $msgFile -ErrorAction SilentlyContinue
@@ -388,8 +405,9 @@ Write-Host '=================================================='
 Write-Host '직접 할 일:'
 Write-Host '  1. Rider에서 Ctrl + Esc로 Claude Code를 열고 로그인, 폴더 신뢰, manual mode 확인'
 Write-Host '  2. Claude Code를 다시 열고 /mcp에서 unity-editor-mcp 연결 확인'
-Write-Host '  3. 새로 Clone한 사람도 프로젝트 루트에서 setup.bat을 한 번 실행'
+Write-Host '  3. Claude Code와 네임스페이스 사용 여부(규칙서 2.11)를 정해 CLAUDE.md·AGENTS.md의 규칙서 예외에 적음'
+Write-Host '  4. 새로 Clone한 사람도 프로젝트 루트에서 setup.bat을 한 번 실행'
 if ($Mode -eq 'Team') {
-    Write-Host '  4. GitHub 저장소 Settings > Branches에서 main에 PR 필수 규칙을 걸면 PR 리뷰를 건너뛸 수 없음'
+    Write-Host '  5. GitHub 저장소 Settings > Branches에서 main에 PR 필수 규칙을 걸면 PR 리뷰를 건너뛸 수 없음'
 }
 exit 0

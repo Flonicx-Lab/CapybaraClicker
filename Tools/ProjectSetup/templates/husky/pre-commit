@@ -16,13 +16,34 @@ if ! git diff --cached --name-only --diff-filter=ACMR -- "$SCRIPT_DIR" | grep -q
     exit 0
 fi
 
-# 3. GitHub Desktop처럼 PATH가 짧은 환경에서도 dotnet을 찾는다.
+# 3. 클래스 크기(규칙서 2.2): 500줄을 넘은 파일이 더 늘어나면 막고, 300줄을 넘으면 알린다.
+#    '// 줄 수 예외:' 표시가 있는 파일은 사용자 승인을 받은 예외라 500줄 검사에서 뺀다.
+git diff --cached --name-only --diff-filter=ACMR -- "$SCRIPT_DIR" | grep '\.cs$' | while IFS= read -r file; do
+    staged=$(git show ":$file" | wc -l)
+    before=$(git show "HEAD:$file" 2>/dev/null | wc -l)
+    if [ "$staged" -gt 500 ] && [ "$staged" -gt "$before" ] && ! git show ":$file" | grep -q '^// 줄 수 예외:'; then
+        echo "[pre-commit] $file: ${staged}줄입니다 (이전 ${before}줄). 500줄을 넘은 파일은 늘릴 수 없습니다. 책임을 나누세요(규칙서 2.2)."
+        exit 1
+    fi
+    if [ "$staged" -gt 300 ]; then
+        echo "[pre-commit] 주의: $file ${staged}줄. 새 기능을 더하기 전에 책임을 점검하세요(규칙서 2.1, 2.2)."
+    fi
+done || exit 1
+
+# 4. GitHub Desktop처럼 PATH가 짧은 환경에서도 dotnet을 찾는다.
 export PATH="$PATH:/c/Program Files/dotnet:/usr/local/share/dotnet:$HOME/.dotnet"
 if ! command -v dotnet >/dev/null 2>&1; then
     echo "[pre-commit] dotnet을 찾지 못했습니다. .NET SDK를 설치한 뒤 다시 커밋하세요."
     exit 1
 fi
 
-# 4. .editorconfig 규칙 위반이 있으면 커밋을 멈춘다.
+# 5. Unity 참조가 없으면 var 규칙 검사가 조용히 빠지므로 커밋을 멈춘다.
+if [ "$(dotnet msbuild Tools/Lint/Lint.csproj -getProperty:HasUnityReferences 2>/dev/null | tr -d '\r')" != "true" ]; then
+    echo "[pre-commit] Unity 참조를 찾지 못했습니다. Unity Hub 기본 위치에 프로젝트 버전의 Unity를 설치하고 프로젝트를 한 번 연 뒤 다시 커밋하세요."
+    echo "다른 위치에 설치했다면 환경 변수 UnityEditorDir에 Editor 폴더 경로를 지정하세요."
+    exit 1
+fi
+
+# 6. .editorconfig 규칙 위반이 있으면 커밋을 멈춘다.
 echo "[pre-commit] C# 코드 규칙 검사: $SCRIPT_DIR"
 dotnet format Tools/Lint/Lint.csproj --verify-no-changes --severity warn

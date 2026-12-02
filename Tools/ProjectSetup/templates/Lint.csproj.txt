@@ -7,8 +7,25 @@
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
+  <!-- Unity 타입을 알아야 var 규칙(IDE0007, IDE0008)을 판정한다. 버전은 ProjectVersion.txt에서 읽는다. -->
+  <!-- 경로는 / 로 적는다. Unity가 없는 Linux CI에서도 평가가 깨지지 않게 한다. -->
+  <PropertyGroup>
+    <ProjectRoot>$(MSBuildThisFileDirectory)../../</ProjectRoot>
+    <ProjectVersionFile>$(ProjectRoot)ProjectSettings/ProjectVersion.txt</ProjectVersionFile>
+    <UnityVersion Condition="Exists('$(ProjectVersionFile)')">$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(ProjectVersionFile)')), '(?s)^.*?m_EditorVersion: (\S+).*$', '$1'))</UnityVersion>
+    <UnityEditorDir Condition="'$(UnityEditorDir)' == ''">$(ProgramW6432)/Unity/Hub/Editor/$(UnityVersion)/Editor</UnityEditorDir>
+    <UnityManagedDir>$(UnityEditorDir)/Data/Managed/UnityEngine</UnityManagedDir>
+    <ScriptAssembliesDir>$(ProjectRoot)Library/ScriptAssemblies</ScriptAssembliesDir>
+    <HasUnityReferences Condition="'$(UnityVersion)' != '' And Exists('$(UnityManagedDir)') And Exists('$(ScriptAssembliesDir)')">true</HasUnityReferences>
+  </PropertyGroup>
+
   <ItemGroup>
     <Compile Include="../../{{SCRIPT_DIR}}/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(HasUnityReferences)' == 'true'">
+    <Reference Include="$(UnityManagedDir)/*.dll" Private="false" />
+    <Reference Include="$(ScriptAssembliesDir)/*.dll" Exclude="$(ScriptAssembliesDir)/Assembly-CSharp*.dll" Private="false" />
   </ItemGroup>
 
 </Project>
