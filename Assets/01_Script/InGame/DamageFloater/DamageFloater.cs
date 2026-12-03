@@ -1,4 +1,5 @@
 using DG.Tweening;
+using Lean.Pool;
 using TMPro;
 using UnityEngine;
 
@@ -24,6 +25,11 @@ public class DamageFloater : MonoBehaviour
 
     private Sequence _sequence;
 
+    private void OnDisable()
+    {
+        _sequence?.Kill();
+    }
+
     private void OnDestroy()
     {
         _sequence?.Kill();
@@ -46,6 +52,7 @@ public class DamageFloater : MonoBehaviour
 
         _damageText.text = "+" + clickInfo.Damage.ToFormattedString();
         _damageText.color = targetColor;
+        _damageText.alpha = 1f;
 
         Tween fadeTween = DOTween.To(
             () => _damageText.alpha,
@@ -58,6 +65,6 @@ public class DamageFloater : MonoBehaviour
         _sequence.Append(transform.DOScale(targetScale, _popDuration).SetEase(Ease.OutBack));
         _sequence.Join(transform.DOMoveY(transform.position.y + _moveHeight, _moveDuration));
         _sequence.Insert(_fadeDelay, fadeTween);
-        _sequence.OnComplete(() => Destroy(gameObject));
+        _sequence.OnComplete(() => LeanPool.Despawn(this));
     }
 }

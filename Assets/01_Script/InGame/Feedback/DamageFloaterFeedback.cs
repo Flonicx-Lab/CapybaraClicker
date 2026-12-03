@@ -1,3 +1,4 @@
+using Lean.Pool;
 using UnityEngine;
 
 // 피격 위치에 랜덤한 오프셋을 더해 대미지 숫자 연출을 생성한다.
@@ -30,7 +31,11 @@ public class DamageFloaterFeedback : MonoBehaviour, IFeedback
             Random.Range(-_offsetRange.y, _offsetRange.y));
 
         Vector2 spawnPosition = clickInfo.HitPosition + randomOffset;
-        DamageFloater floater = Instantiate(_floaterPrefab, spawnPosition, Quaternion.identity);
+        DamageFloater floater = LeanPool.Spawn(_floaterPrefab, spawnPosition, Quaternion.identity);
+        if (floater == null)
+        {
+            return;
+        }
         var offsetClickInfo = new ClickInfo(clickInfo.Damage, spawnPosition, clickInfo.ClickType);
         floater.Show(offsetClickInfo);
     }

@@ -192,6 +192,7 @@ GameObject:
   - component: {fileID: 3659834364860161262}
   - component: {fileID: 8177605812017895930}
   - component: {fileID: 5421090834327407416}
+  - component: {fileID: 8423245134088105972}
   m_Layer: 0
   m_Name: DamageFloater
   m_TagString: Untagged
@@ -252,3 +253,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DamageFloaterFeedback
   _floaterPrefab: {fileID: 8177605812017895930}
   _offsetRange: {x: 0.3, y: 0.2}
+--- !u!114 &8423245134088105972
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3582637184354535675}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eea08375da243a441b88d1e6b0713006, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LeanPool::Lean.Pool.LeanGameObjectPool
+  prefab: {fileID: 0}
+  notification: 3
+  strategy: 0
+  preload: 0
+  capacity: 0
+  recycle: 0
+  persist: 0
+  stamp: 0
+  warnings: 1
+  spawnedClonesList: []
+  despawnedClones: []
+  delays: []
+  deactivatedChild: {fileID: 0}
