@@ -3,25 +3,19 @@ using UnityEngine;
 // 클릭을 하면 카피바라 맞고 싶다.
 public class Capybara : MonoBehaviour
 {
-    private IFeedback[] _feedbacks;
+    private FeedbackContainer _feedbackContainer;
 
     private void Awake()
     {
-        _feedbacks = GetComponentsInChildren<IFeedback>();
+        _feedbackContainer = GetComponentInChildren<FeedbackContainer>();
     }
 
-    public void Hit(double damage)
+    public void Hit(double damage, Vector2 hitPosition, ClickType clickType)
     {
-        Debug.Log($"카피바라를 때렸다! 데미지 {damage}");
-
-        GameManager.Instance.AddGold(damage);
-
-        if (_feedbacks != null)
+        if (_feedbackContainer != null)
         {
-            foreach (IFeedback feedback in _feedbacks)
-            {
-                feedback.Play();
-            }
+            var clickInfo = new ClickInfo(damage, hitPosition, clickType);
+            _feedbackContainer.PlayAll(clickInfo);
         }
     }
 }

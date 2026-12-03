@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 // 클릭하면 카피바라를 때리는 클리커
@@ -31,7 +31,7 @@ public class Clicker : MonoBehaviour
         // 카피바라 확인 및 때리기
         if (hitCollider.TryGetComponent(out Capybara capybara))
         {
-            capybara.Hit(GameManager.Instance.ClickPower);
+            capybara.Hit(GameManager.Instance.ClickPower, worldPosition, ClickType.Manual);
         }
     }
 }
