@@ -30,12 +30,14 @@
 3. {{SCRIPT_DIR}}의 .cs 파일이 들어가면 `dotnet format Tools/Lint/Lint.csproj --verify-no-changes --severity warn`을 먼저 실행해 통과시킨다.
 4. 씬(.unity)은 Force Text(YAML)로 저장된 것만 커밋한다. 파일 첫 줄이 `%YAML`이어야 한다.
 5. 500줄을 넘은 .cs 파일을 더 늘리지 않는다. `// 줄 수 예외:` 표시가 있는 파일은 뺀다(규칙서 2.2).
+6. Editor 폴더 밖 .cs에 `Find` 계열과 태그 검색을 새로 쓰지 않는다(규칙서 3.1).
 
 - 훅(.husky/pre-commit, .husky/commit-msg)을 건너뛰지 않는다.
 - 에셋과 .meta 파일은 함께 커밋한다.
 
 ## 작업 방식
 
+- 위 커밋 확인 항목은 커밋할 때가 아니라 코드를 쓸 때 지킨다. 검사에 걸린 뒤 고치는 일을 만들지 않는다. 특히 .cs 파일에 기능을 더하기 전에 줄 수를 보고, 500줄을 넘으면 덧붙이지 않고 분리안을 먼저 낸다(규칙서 2.2).
 - 요청받은 범위 밖의 파일을 고치지 않는다.
 - 요청에 없는 기능은 추가하지 않는다.
 - 규칙은 CLAUDE.md와 AGENTS.md에 같은 내용으로 더한다. 두 파일은 첫 줄 제목만 다르다. GEMINI.md는 CLAUDE.md를 불러온다.

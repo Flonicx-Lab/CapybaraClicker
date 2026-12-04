@@ -20,11 +20,39 @@ permissions:
 
 jobs:
   format:
-    name: dotnet format
+    name: code rules
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # pre-commit 3·4번과 같은 규칙이다. 규칙을 바꾸면 두 곳을 함께 고친다.
+      - name: Check file size and Find usage
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "비교할 이전 커밋이 없어 줄 수·Find 검사를 건너뜁니다."
+            exit 0
+          fi
+          FIND_PATTERN='GameObject\.Find|FindWithTag|FindGameObjectsWithTag|FindObjectOfType|FindObjectsOfType|FindFirstObjectByType|FindAnyObjectByType|FindObjectsByType'
+          failed=0
+          for file in $(git diff --name-only --diff-filter=ACMR "$BASE" HEAD -- '{{SCRIPT_DIR}}' | grep '\.cs$'); do
+            now=$(wc -l < "$file")
+            before=$(git show "$BASE:$file" 2>/dev/null | wc -l)
+            if [ "$now" -gt 500 ] && [ "$now" -gt "$before" ] && ! grep -q '^[[:space:]]*// 줄 수 예외:' "$file"; then
+              echo "::error file=$file::${now}줄입니다(이전 ${before}줄). 500줄을 넘은 파일은 늘릴 수 없습니다(규칙서 2.2)."
+              failed=1
+            fi
+            case "$file" in */Editor/*) continue ;; esac
+            if git diff -U0 "$BASE" HEAD -- "$file" | grep '^+' | grep -v '^+++' | grep -qE "$FIND_PATTERN"; then
+              echo "::error file=$file::Find 계열이나 태그 검색을 새로 썼습니다(규칙서 3.1)."
+              failed=1
+            fi
+          done
+          exit $failed
 
       - uses: actions/setup-dotnet@v4
         with:
