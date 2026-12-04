@@ -1,0 +1,25 @@
+using System;
+using UnityEngine;
+
+// 업그레이드 한 항목의 정적 기획 값을 보관한다.
+[Serializable]
+public class UpgradeSpec
+{
+    [SerializeField] private UpgradeType _type;
+    [SerializeField] private string _name;
+    [SerializeField] private string _descriptionFormat;
+    [SerializeField] private CurrencyType _costCurrencyType;
+    [SerializeField] private double _baseCost;
+    [SerializeField] private double _costGrowthRate;
+    [SerializeField] private double _effectPerLevel;
+    [SerializeField] private int _maxLevel;
+
+    public UpgradeType Type => _type;
+    public string Name => _name;
+    public string DescriptionFormat => _descriptionFormat;
+    public CurrencyType CostCurrencyType => _costCurrencyType;
+    public double BaseCost => _baseCost;
+    public double CostGrowthRate => _costGrowthRate;
+    public double EffectPerLevel => _effectPerLevel;
+    public int MaxLevel => _maxLevel;
+}
