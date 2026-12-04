@@ -27,7 +27,7 @@ public class AutoClicker : MonoBehaviour
     {
         _elapsed += Time.deltaTime;
 
-        if (_elapsed >= _interval)
+        if (_elapsed < _interval)
         {
             return;
         }
