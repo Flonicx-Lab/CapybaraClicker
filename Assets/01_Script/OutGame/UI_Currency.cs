@@ -9,24 +9,24 @@ public class UI_Currency : MonoBehaviour
 
     private void Start()
     {
-        GameManager.Instance.OnCurrencyChanged += Refresh;
+        CurrencyManager.Instance.OnCurrencyChanged += Refresh;
         Refresh();
     }
 
     private void OnDestroy()
     {
-        // 종료 시 GameManager가 먼저 파괴됐을 수 있다.
-        if (GameManager.Instance == null)
+        // 종료 시 CurrencyManager가 먼저 파괴됐을 수 있다.
+        if (CurrencyManager.Instance == null)
         {
             return;
         }
 
-        GameManager.Instance.OnCurrencyChanged -= Refresh;
+        CurrencyManager.Instance.OnCurrencyChanged -= Refresh;
     }
 
     public void Refresh()
     {
-        _goldText.text = GameManager.Instance.Gold.ToFormattedString();
-        _gemText.text = GameManager.Instance.Gem.ToString("N0");
+        _goldText.text = CurrencyManager.Instance.Gold.ToFormattedString();
+        _gemText.text = CurrencyManager.Instance.Gem.ToString("N0");
     }
 }
