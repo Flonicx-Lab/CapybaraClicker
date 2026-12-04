@@ -6865,8 +6865,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 21fc3af4ea1aaf0478f3fa6220e6f9c0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UI_Currency
-  _goldText: {fileID: 1060678380}
-  _gemText: {fileID: 351954989}
+  _slots:
+  - _type: 0
+    _text: {fileID: 1060678380}
+  - _type: 1
+    _text: {fileID: 351954989}
 --- !u!1 &2116351100
 GameObject:
   m_ObjectHideFlags: 0

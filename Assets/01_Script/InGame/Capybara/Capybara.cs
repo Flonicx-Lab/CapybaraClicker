@@ -12,6 +12,8 @@ public class Capybara : MonoBehaviour
 
     public void Hit(double damage, Vector2 hitPosition, ClickType clickType)
     {
+        CurrencyManager.Instance.Add(CurrencyType.Gold, damage);
+
         if (_feedbackContainer != null)
         {
             var clickInfo = new ClickInfo(damage, hitPosition, clickType);

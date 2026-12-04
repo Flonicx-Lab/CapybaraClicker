@@ -1,18 +1,23 @@
 using System;
 using UnityEngine;
 
+public enum CurrencyType
+{
+    Gold,
+    Gem,
+
+    Count
+}
+
 // 골드와 젬 재화를 보관하고 변경을 알린다.
 public class CurrencyManager : MonoBehaviour
 {
+    private readonly double[] _balances = new double[(int)CurrencyType.Count];
+    private readonly ICurrencyRepository _repository = new PlayerPrefsRepository();
+
+    public event Action<CurrencyType> OnCurrencyChanged;
+
     public static CurrencyManager Instance { get; private set; }
-
-    private double _gold;
-    private double _gem;
-
-    public event Action OnCurrencyChanged;
-
-    public double Gold => _gold;
-    public double Gem => _gem;
 
     private void Awake()
     {
@@ -23,51 +28,45 @@ public class CurrencyManager : MonoBehaviour
         }
 
         Instance = this;
+        LoadAll();
     }
 
-    public void AddGold(double amount)
+    public double Get(CurrencyType type)
+    {
+        return _balances[(int)type];
+    }
+
+    public void Add(CurrencyType type, double amount)
     {
         if (amount <= 0)
         {
             return;
         }
 
-        _gold += amount;
-        OnCurrencyChanged?.Invoke();
+        _balances[(int)type] += amount;
+        _repository.Save(type, _balances[(int)type]);
+        OnCurrencyChanged?.Invoke(type);
     }
 
-    public bool TrySpendGold(double amount)
+    public bool TrySpend(CurrencyType type, double amount)
     {
-        if (amount <= 0 || _gold < amount)
+        if (amount <= 0 || _balances[(int)type] < amount)
         {
             return false;
         }
 
-        _gold -= amount;
-        OnCurrencyChanged?.Invoke();
+        _balances[(int)type] -= amount;
+        _repository.Save(type, _balances[(int)type]);
+        OnCurrencyChanged?.Invoke(type);
         return true;
     }
 
-    public void AddGem(double amount)
+    private void LoadAll()
     {
-        if (amount <= 0)
+        for (int i = 0; i < (int)CurrencyType.Count; i++)
         {
-            return;
+            var type = (CurrencyType)i;
+            _balances[i] = _repository.Load(type);
         }
-
-        _gem += amount;
-        OnCurrencyChanged?.Invoke();
-    }
-
-    public bool TrySpendGem(double amount)
-    {
-        if (amount <= 0 || _gem < amount)
-        {
-            return false;
-        }
-
-        _gem -= amount;
-        OnCurrencyChanged?.Invoke();
-        return true;
     }
 }
