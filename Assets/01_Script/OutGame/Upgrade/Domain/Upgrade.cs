@@ -1,7 +1,7 @@
 using System;
 
 // 업그레이드 스펙과 현재 레벨을 보관하며 비용과 효과를 계산한다.
-public class Upgrade : IEquatable<Upgrade>
+public class Upgrade : IEquatable<Upgrade>, IReadOnlyUpgrade
 {
     public Upgrade(UpgradeSpec spec, int level = 0)
     {

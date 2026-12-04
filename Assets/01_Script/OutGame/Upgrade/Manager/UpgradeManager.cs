@@ -21,9 +21,30 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
         InitializeUpgrades();
     }
 
-    public event Action<UpgradeType> OnUpgradeChanged;
+    public event Action<IReadOnlyUpgrade> OnUpgradeChanged;
 
-    public Upgrade Get(UpgradeType type)
+    public double ClickPower => CalculatePower(UpgradeType.ClickFlat, UpgradeType.ClickPercent);
+    public double AutoPower => CalculatePower(UpgradeType.AutoFlat, UpgradeType.AutoPercent);
+
+    public IReadOnlyUpgrade Get(UpgradeType type)
+    {
+        return GetEntity(type);
+    }
+
+    public bool TryLevelUp(UpgradeType type)
+    {
+        Upgrade upgrade = GetEntity(type);
+        if (!upgrade.TryLevelUp())
+        {
+            return false;
+        }
+
+        _repository.Save(type, upgrade.Level);
+        OnUpgradeChanged?.Invoke(upgrade);
+        return true;
+    }
+
+    private Upgrade GetEntity(UpgradeType type)
     {
         if (!_upgradesByType.TryGetValue(type, out Upgrade upgrade))
         {
@@ -33,17 +54,12 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
         return upgrade;
     }
 
-    public bool TryLevelUp(UpgradeType type)
+    private double CalculatePower(UpgradeType flatType, UpgradeType percentType)
     {
-        Upgrade upgrade = Get(type);
-        if (!upgrade.TryLevelUp())
-        {
-            return false;
-        }
-
-        _repository.Save(type, upgrade.Level);
-        OnUpgradeChanged?.Invoke(type);
-        return true;
+        double flat = 1d + Get(flatType).CurrentEffect;
+        double percent = 1d + Get(percentType).CurrentEffect / 100d;
+        double allPercent = 1d + Get(UpgradeType.AllPercent).CurrentEffect / 100d;
+        return flat * percent * allPercent;
     }
 
     private void InitializeUpgrades()
