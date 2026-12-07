@@ -75,6 +75,9 @@ Thumbs.db
 CLAUDE.local.md
 .claude/settings.local.json
 
+# archify 분석 결과 (도구가 만든 산출물)
+.archify/
+
 # 커밋 검사 프로젝트
 !Tools/Lint/Lint.csproj
 Tools/Lint/bin/
