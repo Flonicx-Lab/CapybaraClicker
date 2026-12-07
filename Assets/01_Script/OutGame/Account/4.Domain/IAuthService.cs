@@ -9,5 +9,5 @@ public interface IAuthService
     AuthResult Register(Account account);
 
     // 로그아웃
-    void Logout();
+    void LogOut();
 }

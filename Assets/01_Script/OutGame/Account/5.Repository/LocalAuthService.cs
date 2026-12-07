@@ -42,7 +42,7 @@ public class LocalAuthService : IAuthService
         return new AuthResult(true, null);
     }
 
-    public void Logout()
+    public void LogOut()
     {
         LoggedInEmail = null;
     }
