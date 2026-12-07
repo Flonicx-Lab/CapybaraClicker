@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 // 업그레이드 엔티티들을 보관하고 레벨 변경을 알린다.
 public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 {
+    private const string LoginSceneName = "LoginScene";
+
     [SerializeField] private UpgradeSpecTableSO _specTable;
-    private readonly IUpgradeRepository _repository = new PlayerPrefsUpgradeRepository();
 
     private readonly Dictionary<UpgradeType, Upgrade> _upgradesByType = new();
+    private IUpgradeRepository _repository;
 
     protected override void Awake()
     {
@@ -18,6 +21,15 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
             return;
         }
 
+        // 로그인한 이메일이 없으면 저장 키를 만들 수 없으므로 로그인 씬으로 돌려보낸다.
+        if (AccountManager.Instance == null || !AccountManager.Instance.IsSignedIn)
+        {
+            Debug.LogWarning("로그인한 이메일이 없어 LoginScene을 엽니다. LoginScene에서 로그인한 뒤 플레이하세요.", this);
+            SceneManager.LoadScene(LoginSceneName);
+            return;
+        }
+
+        _repository = new PlayerPrefsUpgradeRepository(AccountManager.Instance.Email);
         InitializeUpgrades();
     }
 

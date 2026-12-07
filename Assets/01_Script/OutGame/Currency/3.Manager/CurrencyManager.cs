@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public enum CurrencyType
 {
@@ -12,8 +13,10 @@ public enum CurrencyType
 // 골드와 젬 재화를 보관하고 변경을 알린다.
 public class CurrencyManager : MonoBehaviour
 {
+    private const string LoginSceneName = "LoginScene";
+
     private readonly double[] _balances = new double[(int)CurrencyType.Count];
-    private readonly ICurrencyRepository _repository = new PlayerPrefsRepository();
+    private ICurrencyRepository _repository;
 
     public event Action<CurrencyType> OnCurrencyChanged;
 
@@ -27,7 +30,16 @@ public class CurrencyManager : MonoBehaviour
             return; // Destroy는 프레임 끝에 실행되므로 생략하지 않는다
         }
 
+        // 로그인한 이메일이 없으면 저장 키를 만들 수 없으므로 로그인 씬으로 돌려보낸다.
+        if (AccountManager.Instance == null || !AccountManager.Instance.IsSignedIn)
+        {
+            Debug.LogWarning("로그인한 이메일이 없어 LoginScene을 엽니다. LoginScene에서 로그인한 뒤 플레이하세요.", this);
+            SceneManager.LoadScene(LoginSceneName);
+            return;
+        }
+
         Instance = this;
+        _repository = new PlayerPrefsRepository(AccountManager.Instance.Email);
         LoadAll();
     }
 
