@@ -3,10 +3,10 @@
 public interface IAuthService
 {
     // 로그인
-    void LogIn(Account account);
+    AuthResult LogIn(Account account);
 
     // 회원가입
-    void Register(Account account);
+    AuthResult Register(Account account);
 
     // 로그아웃
     void Logout();
