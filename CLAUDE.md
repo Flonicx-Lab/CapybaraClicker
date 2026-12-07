@@ -52,3 +52,8 @@
 - 요청에 없는 기능은 추가하지 않는다.
 - 규칙은 CLAUDE.md와 AGENTS.md에 같은 내용으로 더한다. 두 파일은 첫 줄 제목만 다르다. GEMINI.md는 CLAUDE.md를 불러온다.
 - 코드를 고친 뒤에는 Unity Console에 컴파일 오류가 없는지 확인한다.
+
+## 영역별 규칙
+
+- 인게임 스크립트(`Assets/01_Script/InGame`): @.claude/rules/ingame.md
+- 아웃게임 스크립트(`Assets/01_Script/OutGame`): @.claude/rules/outgame.md
