@@ -4,7 +4,7 @@ using System;
 public sealed class Account
 {
     public const int MinPasswordLength = 8;
-    public const int MaxPasswordLength = 30;
+    public const int MaxPasswordLength = 20;
 
     private static readonly EmailSpecification s_emailSpecification = new();
     private static readonly PasswordSpecification s_passwordSpecification = new();
