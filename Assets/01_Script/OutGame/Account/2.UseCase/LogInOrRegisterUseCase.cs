@@ -1,20 +1,23 @@
-﻿using System;
-
-// 로그인 버튼 한 번으로, 처음 쓰는 이메일은 가입하고 가입한 이메일은 로그인하는 유스케이스 클래스.
+﻿// 로그인 버튼 한 번으로, 처음 쓰는 이메일은 가입하고 가입한 이메일은 로그인하는 유스케이스 클래스.
 public class LogInOrRegisterUseCase
 {
+    private readonly EmailSpecification _emailSpecification = new();
+    private readonly PasswordSpecification _passwordSpecification = new();
+
     public bool CanExecute(string email, string password)
     {
-        // 이메일 꼴과 비밀번호 규칙은 Account가 만들 때 확인하므로, 만들어 보고 예외로 판정한다.
-        try
-        {
-            _ = new Account(email, password);
-            return true;
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
+        return _emailSpecification.IsSatisfiedBy(email) && _passwordSpecification.IsSatisfiedBy(password);
+    }
+
+    // 규칙을 지키면 빈 문자열, 어기면 보여 줄 안내문을 돌려준다.
+    public string GetEmailErrorMessage(string email)
+    {
+        return _emailSpecification.IsSatisfiedBy(email) ? string.Empty : _emailSpecification.ErrorMessage;
+    }
+
+    public string GetPasswordErrorMessage(string password)
+    {
+        return _passwordSpecification.IsSatisfiedBy(password) ? string.Empty : _passwordSpecification.ErrorMessage;
     }
 
     public AuthResult Execute(string email, string password)

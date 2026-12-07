@@ -7,7 +7,6 @@ using UnityEngine.UI;
 // 로그인 화면의 입력 칸, 안내 글, 로그인 버튼을 다루고 로그인에 성공하면 로딩 화면을 보이며 게임 씬을 연다.
 public class UI_Login : MonoBehaviour
 {
-    private const string InvalidInputMessage = "이메일 형식과 비밀번호 규칙을 확인해 주세요.";
     private const string WrongPasswordMessage = "비밀번호가 맞지 않습니다.";
     private const string FailMessage = "로그인에 실패했습니다.";
     private const string GameSceneName = "GameScene";
@@ -32,16 +31,33 @@ public class UI_Login : MonoBehaviour
     private void Start()
     {
         _logInOrRegisterUseCase = new LogInOrRegisterUseCase();
-        _messageText.text = string.Empty;
+        _emailInputField.onValueChanged.AddListener(OnInputValueChanged);
+        _passwordInputField.onValueChanged.AddListener(OnInputValueChanged);
         _loginButton.onClick.AddListener(OnLoginButtonClicked);
+        RefreshInputState();
     }
 
     private void OnDestroy()
     {
+        if (_emailInputField != null)
+        {
+            _emailInputField.onValueChanged.RemoveListener(OnInputValueChanged);
+        }
+
+        if (_passwordInputField != null)
+        {
+            _passwordInputField.onValueChanged.RemoveListener(OnInputValueChanged);
+        }
+
         if (_loginButton != null)
         {
             _loginButton.onClick.RemoveListener(OnLoginButtonClicked);
         }
+    }
+
+    private void OnInputValueChanged(string inputText)
+    {
+        RefreshInputState();
     }
 
     private void OnLoginButtonClicked()
@@ -51,16 +67,7 @@ public class UI_Login : MonoBehaviour
             return;
         }
 
-        string email = _emailInputField.text;
-        string password = _passwordInputField.text;
-
-        if (!_logInOrRegisterUseCase.CanExecute(email, password))
-        {
-            _messageText.text = InvalidInputMessage;
-            return;
-        }
-
-        AuthResult result = _logInOrRegisterUseCase.Execute(email, password);
+        AuthResult result = _logInOrRegisterUseCase.Execute(_emailInputField.text, _passwordInputField.text);
         if (!result.IsSuccess)
         {
             _messageText.text = GetFailMessage(result.FailReason);
@@ -94,6 +101,27 @@ public class UI_Login : MonoBehaviour
 
             yield return null;
         }
+    }
+
+    private void RefreshInputState()
+    {
+        string email = _emailInputField.text;
+        string password = _passwordInputField.text;
+
+        _messageText.text = GetInputErrorMessage(email, password);
+        _loginButton.interactable = _logInOrRegisterUseCase.CanExecute(email, password);
+    }
+
+    // 빈 칸은 아직 입력 전이므로 안내문 없이 버튼만 꺼 둔다.
+    private string GetInputErrorMessage(string email, string password)
+    {
+        string emailError = email.Length > 0 ? _logInOrRegisterUseCase.GetEmailErrorMessage(email) : string.Empty;
+        if (emailError.Length > 0)
+        {
+            return emailError;
+        }
+
+        return password.Length > 0 ? _logInOrRegisterUseCase.GetPasswordErrorMessage(password) : string.Empty;
     }
 
     private static string GetFailMessage(AuthFailReason? failReason)
