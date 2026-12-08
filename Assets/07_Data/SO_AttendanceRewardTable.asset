@@ -15,15 +15,15 @@ MonoBehaviour:
   _specs:
   - _currencyType: 1
     _amount: 10
+  - _currencyType: 1
+    _amount: 20
   - _currencyType: 0
-    _amount: 100
-  - _currencyType: 0
-    _amount: 100
-  - _currencyType: 0
-    _amount: 100
-  - _currencyType: 0
+    _amount: 1000000
+  - _currencyType: 1
+    _amount: 50
+  - _currencyType: 1
     _amount: 100
   - _currencyType: 1
-    _amount: 5
+    _amount: 500
   - _currencyType: 1
     _amount: 1000
