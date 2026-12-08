@@ -52,7 +52,7 @@ Gemini 리뷰는 저장소 시크릿 `GEMINI_API_KEY`가 있어야 동작한다.
 | `<검사 폴더>/Editor/*.cs` | 에디터 도구. U: 씬 뷰 UI 레이어 토글, Play 진입 시 씬 자동 저장, Alt+←/→: 선택 기록 이동, Shift+F2: 활성 오브젝트 이름으로 일괄 번호 붙이기, TMP 동적 폰트 글자 캐시 정리(미리 채운 글자가 필요한 폰트는 Static으로 둔다) |
 | `<검사 폴더>/Editor/KeyPose/` | Humanoid 키 자세 편집과 클립 굽기. `Tools/Animation/Key Pose Editor`, 대상은 Create > Animation > Key Pose Target으로 만든다 |
 | `<검사 폴더>/Editor/Verification/` | 사령관 검증 목록. AI가 `Docs/Verify/checklist.json`에 항목을 넣고, `Tools/검증 목록` 창에서 실행·통과·실패를 누르면 `results.json`에 남는다. 장면 준비는 `[VerifySetup("이름")]` static 함수로 만든다 |
-| `.github/workflows/*.yml` | 위 표의 GitHub Actions |
+| `.github/workflows/*.yml` | 위 표의 GitHub Actions (`code-style`, `unity-build-test`, Gemini 리뷰) |
 | `.github/pull_request_template.md` | Team 전용 PR 양식 |
 
 ## 직접 하는 일
