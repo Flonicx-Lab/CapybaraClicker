@@ -64,31 +64,31 @@ public class UI_AttendanceSlot : MonoBehaviour
 
 ### 정상
 
-- [ ] [정상] AttendanceRewardSpec.Reward — 재화 종류와 수량이 올바르면 같은 값의 Currency를 돌려준다
-- [ ] [정상] AttendanceRewardTableSO.Specs — 항목 7개를 넣으면 넣은 순서대로 7개를 돌려준다
-- [ ] [정상] AttendanceRewardTableSO.Validate — 항목 7개의 재화와 수량이 올바르면 예외가 나지 않는다
-- [ ] [정상] NumberExtension.ToFormattedString — 1000이면 "1.00K"를 돌려준다
-- [ ] [정상] NumberExtension.ToFormattedString — 1000000이면 "1.00M"을 돌려준다
+- [x] [정상] AttendanceRewardSpec.Reward — 재화 종류와 수량이 올바르면 같은 값의 Currency를 돌려준다
+- [x] [정상] AttendanceRewardTableSO.Specs — 항목 7개를 넣으면 넣은 순서대로 7개를 돌려준다
+- [x] [정상] AttendanceRewardTableSO.Validate — 항목 7개의 재화와 수량이 올바르면 예외가 나지 않는다
+- [x] [정상] NumberExtension.ToFormattedString — 1000이면 "1.00K"를 돌려준다
+- [x] [정상] NumberExtension.ToFormattedString — 1000000이면 "1.00M"을 돌려준다
 
 ### 경계
 
-- [ ] [경계] AttendanceRewardTableSO.Validate — 항목이 0개면 InvalidOperationException이 난다
-- [ ] [경계] AttendanceRewardTableSO.Validate — 항목이 6개면 InvalidOperationException이 난다
-- [ ] [경계] AttendanceRewardTableSO.Validate — 항목이 8개면 InvalidOperationException이 난다
-- [ ] [경계] AttendanceRewardTableSO.Validate — 수량이 0인 항목이 있으면 InvalidOperationException이 난다
-- [ ] [경계] AttendanceRewardTableSO.Validate — 7번째 항목만 수량이 0이면 InvalidOperationException이 난다
-- [ ] [경계] AttendanceRewardTableSO.Validate — 모든 수량이 1이면 예외가 나지 않는다
-- [ ] [경계] NumberExtension.ToFormattedString — 999면 "999"를 돌려준다
-- [ ] [경계] NumberExtension.ToFormattedString — 999999면 "1.00M"을 돌려준다
+- [x] [경계] AttendanceRewardTableSO.Validate — 항목이 0개면 InvalidOperationException이 난다
+- [x] [경계] AttendanceRewardTableSO.Validate — 항목이 6개면 InvalidOperationException이 난다
+- [x] [경계] AttendanceRewardTableSO.Validate — 항목이 8개면 InvalidOperationException이 난다
+- [x] [경계] AttendanceRewardTableSO.Validate — 수량이 0인 항목이 있으면 InvalidOperationException이 난다
+- [x] [경계] AttendanceRewardTableSO.Validate — 7번째 항목만 수량이 0이면 InvalidOperationException이 난다
+- [x] [경계] AttendanceRewardTableSO.Validate — 모든 수량이 1이면 예외가 나지 않는다
+- [x] [경계] NumberExtension.ToFormattedString — 999면 "999"를 돌려준다
+- [x] [경계] NumberExtension.ToFormattedString — 999999면 "1.00M"을 돌려준다
 
 ### 예외
 
-- [ ] [예외] AttendanceRewardTableSO.Validate — 수량이 음수인 항목이 있으면 ArgumentOutOfRangeException이 난다
-- [ ] [예외] AttendanceRewardTableSO.Validate — 정의되지 않은 재화 종류가 있으면 ArgumentOutOfRangeException이 난다
-- [ ] [예외] AttendanceRewardTableSO.Validate — 재화 종류가 CurrencyType.Count면 ArgumentOutOfRangeException이 난다
-- [ ] [예외] AttendanceRewardSpec.Reward — 수량이 NaN이면 ArgumentOutOfRangeException이 난다
-- [ ] [예외] AttendanceRewardSpec.Reward — 수량이 무한대면 ArgumentOutOfRangeException이 난다
-- [ ] [예외] NumberExtension.ToFormattedString — NaN이면 "0"을 돌려준다
+- [x] [예외] AttendanceRewardTableSO.Validate — 수량이 음수인 항목이 있으면 ArgumentOutOfRangeException이 난다
+- [x] [예외] AttendanceRewardTableSO.Validate — 정의되지 않은 재화 종류가 있으면 ArgumentOutOfRangeException이 난다
+- [x] [예외] AttendanceRewardTableSO.Validate — 재화 종류가 CurrencyType.Count면 ArgumentOutOfRangeException이 난다
+- [x] [예외] AttendanceRewardSpec.Reward — 수량이 NaN이면 ArgumentOutOfRangeException이 난다
+- [x] [예외] AttendanceRewardSpec.Reward — 수량이 무한대면 ArgumentOutOfRangeException이 난다
+- [x] [예외] NumberExtension.ToFormattedString — NaN이면 "0"을 돌려준다
 
 ## Play로 확인
 
