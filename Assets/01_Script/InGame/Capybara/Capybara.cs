@@ -14,6 +14,11 @@ public class Capybara : MonoBehaviour
     {
         CurrencyManager.Instance.Add(CurrencyType.Gold, damage);
 
+        if (clickType == ClickType.Manual)
+        {
+            FeverManager.Instance.RecordManualClick();
+        }
+
         if (_feedbackContainer != null)
         {
             var clickInfo = new ClickInfo(damage, hitPosition, clickType);
