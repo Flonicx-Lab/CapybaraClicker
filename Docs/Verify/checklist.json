@@ -1,0 +1,11 @@
+{
+    "items": [
+        {
+            "id": "attendance-day7",
+            "title": "출석 7일차 수령",
+            "check": "1~6일차에 체크, 7일차가 강조되는가\n보상 수령을 누르면 7칸 모두 체크되고 젬이 1.00K 늘어나는가",
+            "scene": "Assets/00_Scene/LoginScene.unity",
+            "setup": "AttendanceDay7"
+        }
+    ]
+}
