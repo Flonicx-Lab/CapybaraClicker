@@ -221,6 +221,21 @@ Install-Template 'AGENTS.md.txt'              'AGENTS.md' -Keep
 Install-Template 'GEMINI.md.txt'              'GEMINI.md' -Keep
 Install-Template 'docs/코드스타일_규칙서.md'  'Docs/코드스타일_규칙서.md' -Keep
 Install-Template 'docs/코드스타일_요약.md'    'Docs/코드스타일_요약.md' -Keep
+# 표준 Assets 폴더 및 단위·통합 테스트 어셈블리 뼈대
+$standardAssetDirs = @(
+    '01_Scenes', '02_Scripts', '03_Prefabs', '04_Sprites', '05_Animations',
+    '06_Audio', '07_Fonts', '08_Settings', '09_Textures', '10_Materials',
+    '11_Data', '12_Models', '13_Shaders', '14_VFX', '99_Imports'
+)
+foreach ($subDir in $standardAssetDirs) {
+    $targetDir = Join-Path $ProjectRoot "Assets/$subDir"
+    if (-not (Test-Path -LiteralPath $targetDir)) {
+        New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
+        Write-Ok "Assets/$subDir"
+    }
+}
+Install-Template 'tests/EditMode.asmdef.txt' 'Assets/Tests/EditMode/Game.Tests.EditMode.asmdef' -Keep
+Install-Template 'tests/PlayMode.asmdef.txt' 'Assets/Tests/PlayMode/Game.Tests.PlayMode.asmdef' -Keep
 # 에디터 도구: templates/editor 아래 구조 그대로 <검사 폴더>/Editor에 둔다.
 $editorTemplateRoot = Join-Path $TemplateRoot 'editor'
 foreach ($file in Get-ChildItem -LiteralPath $editorTemplateRoot -Recurse -File -Filter '*.cs.txt') {
@@ -229,6 +244,7 @@ foreach ($file in Get-ChildItem -LiteralPath $editorTemplateRoot -Recurse -File 
     Install-Template $name "$ScriptDir/Editor/$relative" -Keep
 }
 Install-Template 'github/workflows/code-style.yml' '.github/workflows/code-style.yml'
+Install-Template 'github/workflows/unity-build-test.yml' '.github/workflows/unity-build-test.yml'
 if ($Mode -eq 'Team') {
     Install-Template 'github/workflows/gemini-pr-review.yml' '.github/workflows/gemini-pr-review.yml'
     Install-Template 'github/pull_request_template.md'      '.github/pull_request_template.md'
