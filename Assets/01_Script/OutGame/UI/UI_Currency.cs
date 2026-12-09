@@ -8,6 +8,7 @@ public class UI_Currency : MonoBehaviour
     [SerializeField] private CurrencySlot[] _slots;
 
     private readonly TextMeshProUGUI[] _textsByType = new TextMeshProUGUI[(int)CurrencyType.Count];
+    private readonly bool[] _isHeldByType = new bool[(int)CurrencyType.Count];
 
     private void Awake()
     {
@@ -45,6 +46,18 @@ public class UI_Currency : MonoBehaviour
         CurrencyManager.Instance.OnCurrencyChanged -= OnCurrencyChanged;
     }
 
+    // 룰렛이 도는 동안 결과가 미리 보이지 않게, 이 종류의 숫자 갱신을 멈춘다.
+    public void HoldDisplay(CurrencyType type)
+    {
+        _isHeldByType[(int)type] = true;
+    }
+
+    public void ReleaseDisplay(CurrencyType type)
+    {
+        _isHeldByType[(int)type] = false;
+        UpdateText(type);
+    }
+
     public void Refresh()
     {
         for (int i = 0; i < _textsByType.Length; i++)
@@ -61,7 +74,7 @@ public class UI_Currency : MonoBehaviour
     private void UpdateText(CurrencyType type)
     {
         int index = (int)type;
-        if (index < 0 || index >= _textsByType.Length)
+        if (index < 0 || index >= _textsByType.Length || _isHeldByType[index])
         {
             return;
         }
