@@ -7,7 +7,7 @@
     1. 사전 점검: Unity 프로젝트 루트, git, .NET SDK
     2. Claude Code CLI 확인(없으면 설치)
     3. 규칙 · 검사 파일 생성(.gitignore, .gitattributes, .editorconfig, Tools/Lint, .husky, CLAUDE.md, AGENTS.md, GEMINI.md,
-       Docs/코드스타일_규칙서.md, Docs/코드스타일_요약.md)
+       Docs/코드스타일_규칙서.md, Docs/코드스타일_요약.md, .claude/settings.json, .claude/hooks)
        GitHub Actions 생성
          Personal: Push마다 코드 규칙 검사 + Gemini 리뷰(커밋 댓글)
          Team    : Push·PR 코드 규칙 검사 + Gemini PR 리뷰(PR 댓글) + PR 템플릿
@@ -221,6 +221,8 @@ Install-Template 'AGENTS.md.txt'              'AGENTS.md' -Keep
 Install-Template 'GEMINI.md.txt'              'GEMINI.md' -Keep
 Install-Template 'docs/코드스타일_규칙서.md'  'Docs/코드스타일_규칙서.md' -Keep
 Install-Template 'docs/코드스타일_요약.md'    'Docs/코드스타일_요약.md' -Keep
+Install-Template 'claude/hooks/require-style-read.sh' '.claude/hooks/require-style-read.sh'
+Install-Template 'claude/settings.json'       '.claude/settings.json' -Keep
 # 표준 Assets 폴더 및 단위·통합 테스트 어셈블리 뼈대
 $standardAssetDirs = @(
     '01_Scenes', '02_Scripts', '03_Prefabs', '04_Sprites', '05_Animations',

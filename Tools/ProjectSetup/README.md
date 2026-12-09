@@ -25,7 +25,7 @@ Unity 프로젝트에 Claude Code · Git · Husky.Net 하네스를 설치한다.
 | Gemini 리뷰 | `gemini-push-review.yml`: Push마다, 커밋 댓글 | `gemini-pr-review.yml`: PR마다, PR 댓글 |
 | PR 템플릿 `pull_request_template.md` | 없음 | 있음 |
 
-Gemini 리뷰는 저장소 시크릿 `GEMINI_API_KEY`가 있어야 동작한다. 리뷰 기준은 `GEMINI.md`이고, 코드 규칙은 `CLAUDE.md`를 불러와 쓴다.
+Gemini 리뷰는 저장소 시크릿 `GEMINI_API_KEY`가 있어야 동작한다. 리뷰 기준은 `GEMINI.md`이고, 코드 규칙은 `CLAUDE.md`와 코드스타일 요약을 불러와 쓴다.
 
 ## 미리 필요한 것
 
@@ -44,11 +44,13 @@ Gemini 리뷰는 저장소 시크릿 `GEMINI_API_KEY`가 있어야 동작한다.
 | `.config/dotnet-tools.json` | Husky.Net 버전 고정 |
 | `.husky/pre-commit` | 바이너리 씬 차단, 500줄 넘은 파일 증가 차단, Unity 참조 확인, 코드 규칙 검사 |
 | `.husky/commit-msg` | `type: 설명` 형식과 본문 1줄 이상 검사 |
-| `CLAUDE.md` | 공통 규칙. 코드스타일 요약을 불러온다 |
+| `CLAUDE.md` | 공통 규칙. 코드를 쓰기 전에 코드스타일 요약을 읽게 한다 |
 | `AGENTS.md` | Codex · Antigravity용 규칙. `CLAUDE.md`와 같은 내용이며 제목만 다르다 |
-| `GEMINI.md` | Gemini 리뷰 지침. `CLAUDE.md`를 불러온다 |
+| `GEMINI.md` | Gemini 리뷰 지침. `CLAUDE.md`와 코드스타일 요약을 불러온다 |
 | `Docs/코드스타일_규칙서.md` | 코드 규칙 원본. 판단이 애매할 때 해당 번호 항목만 읽는다 |
-| `Docs/코드스타일_요약.md` | AI가 매번 따르는 코드 규칙 요약 |
+| `Docs/코드스타일_요약.md` | AI가 코드를 쓰기 전에 읽고 따르는 코드 규칙 요약 |
+| `.claude/hooks/require-style-read.sh` | Claude가 코드스타일 요약을 읽기 전에는 `.cs` 쓰기와 수정을 막는 훅. 세션에서 한 번 읽으면 통과 |
+| `.claude/settings.json` | 위 훅을 연결. 이미 있으면 유지하므로, 기존 설정에는 훅 항목을 직접 더한다 |
 | `<검사 폴더>/Editor/*.cs` | 에디터 도구. U: 씬 뷰 UI 레이어 토글, Play 진입 시 씬 자동 저장, Alt+←/→: 선택 기록 이동, Shift+F2: 활성 오브젝트 이름으로 일괄 번호 붙이기, TMP 동적 폰트 글자 캐시 정리(미리 채운 글자가 필요한 폰트는 Static으로 둔다) |
 | `<검사 폴더>/Editor/KeyPose/` | Humanoid 키 자세 편집과 클립 굽기. `Tools/Animation/Key Pose Editor`, 대상은 Create > Animation > Key Pose Target으로 만든다 |
 | `<검사 폴더>/Editor/Verification/` | 사령관 검증 목록. AI가 `Docs/Verify/checklist.json`에 항목을 넣고, `Tools/검증 목록` 창에서 실행·통과·실패를 누르면 `results.json`에 남는다. 장면 준비는 `[VerifySetup("이름")]` static 함수로 만든다 |
