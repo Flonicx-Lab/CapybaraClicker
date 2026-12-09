@@ -12,7 +12,9 @@ public class Capybara : MonoBehaviour
 
     public void Hit(double damage, Vector2 hitPosition, ClickType clickType)
     {
-        CurrencyManager.Instance.Add(CurrencyType.Gold, damage);
+        // 기록보다 먼저 곱해야 피버를 켜는 클릭이 평소 데미지로 남는다.
+        double dealtDamage = damage * FeverManager.Instance.Fever.DamageMultiplier;
+        CurrencyManager.Instance.Add(CurrencyType.Gold, dealtDamage);
 
         if (clickType == ClickType.Manual)
         {
@@ -21,7 +23,7 @@ public class Capybara : MonoBehaviour
 
         if (_feedbackContainer != null)
         {
-            var clickInfo = new ClickInfo(damage, hitPosition, clickType);
+            var clickInfo = new ClickInfo(dealtDamage, hitPosition, clickType);
             _feedbackContainer.PlayAll(clickInfo);
         }
     }

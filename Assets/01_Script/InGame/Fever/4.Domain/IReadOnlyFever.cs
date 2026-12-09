@@ -3,5 +3,8 @@ public interface IReadOnlyFever
 {
     int ClickCount { get; }
     int RequiredClickCount { get; }
-    bool IsGaugeFull { get; }
+    bool IsActive { get; }
+    float Duration { get; }
+    float RemainingTime { get; }
+    double DamageMultiplier { get; }
 }

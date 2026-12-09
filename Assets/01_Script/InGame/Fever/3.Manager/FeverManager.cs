@@ -5,6 +5,8 @@ using UnityEngine;
 public class FeverManager : SingletonBehaviour<FeverManager>
 {
     [SerializeField] private int _requiredClickCount = 100;
+    [SerializeField] private float _duration = 10f; // 초
+    [SerializeField] private double _activeMultiplier = 2d;
 
     private Fever _fever;
 
@@ -20,7 +22,18 @@ public class FeverManager : SingletonBehaviour<FeverManager>
             return;
         }
 
-        _fever = new Fever(_requiredClickCount);
+        _fever = new Fever(_requiredClickCount, _duration, _activeMultiplier);
+    }
+
+    private void Update()
+    {
+        if (!_fever.IsActive)
+        {
+            return;
+        }
+
+        _fever.Tick(Time.deltaTime);
+        OnFeverChanged?.Invoke(_fever);
     }
 
     public void RecordManualClick()
