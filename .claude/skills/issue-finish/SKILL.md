@@ -61,7 +61,7 @@ unity command test run --mode editor --result-only --no-banner
 
 ## 6. 눈으로 판정 모으기
 
-「눈으로 판정」 조건을 `Docs/Verify/checklist.json`에 항목으로 더한다. 형식은 `Assets/01_Script/Editor/Verification/VerificationChecklist.cs`를 따른다. 판정은 기능의 마지막 이슈가 끝난 뒤 `Tools/검증 목록`에서 한 번에 받는다.
+「눈으로 판정」 조건을 `Docs/Verify/checklist.json`에 항목으로 더한다. 형식은 `Assets/01_Script/Editor/Verification/VerificationChecklist.cs`를 따른다. 각 항목은 사전 준비로 사령관이 Play를 시작한 직후 바로 눈으로 볼 수 있는 상태까지 만든다. 사령관에게 넘기기 전에 `Tools/검증 목록`과 같은 경로로 항목마다 한 번 실행해 그 상태가 되는지 확인한다. 판정은 기능의 마지막 이슈가 끝난 뒤 `Tools/검증 목록`에서 한 번에 받는다.
 
 ## 7. 구조 문서
 
