@@ -1,6 +1,6 @@
 # 출석 기능 이슈
 
-기준 문서: [prd.md](prd.md). 보상 값과 화면 문구는 정의서 [spec.fixed.md](../../feature/attendance/spec.fixed.md)를 따른다.
+기준 문서: [prd.md](prd.md). 보상 값과 화면 문구는 정의서 [spec.fixed.md](spec.fixed.md)를 따른다.
 
 번호 순서대로 진행한다. 뒤 이슈는 앞 이슈의 결과를 쓴다.
 

@@ -1,6 +1,6 @@
 # 출석 기능 PRD
 
-정의서: [spec.fixed.md](../../feature/attendance/spec.fixed.md). 정의서와 다르면 이 문서를 따른다.
+정의서: [spec.fixed.md](spec.fixed.md). 정의서와 다르면 이 문서를 따른다.
 
 정의서와 다르거나 정의서에 없는 곳:
 
