@@ -27,10 +27,10 @@ case "$1" in
             exit 0
         fi
         if [ ! -e "$style_marker" ]; then
-            echo "코드를 쓰거나 고치기 전에 Docs/코드스타일_요약.md를 먼저 읽는다. 읽은 뒤 다시 시도한다." >&2
+            echo "코드를 쓰거나 고치기 전에 Docs/코드스타일_요약.md를 Read 도구로 먼저 읽는다. Bash로 읽으면 인정되지 않는다. 읽은 뒤 다시 시도한다." >&2
         fi
         if [ ! -e "$editorconfig_marker" ]; then
-            echo "코드를 쓰거나 고치기 전에 루트의 .editorconfig를 먼저 읽는다. 이름 규칙(s_ 접두사 등)이 있고 dotnet format이 검사한다. 읽은 뒤 다시 시도한다." >&2
+            echo "코드를 쓰거나 고치기 전에 루트의 .editorconfig를 Read 도구로 먼저 읽는다. 이름 규칙(s_ 접두사 등)이 있고 dotnet format이 검사한다. 읽은 뒤 다시 시도한다." >&2
         fi
         exit 2
         ;;

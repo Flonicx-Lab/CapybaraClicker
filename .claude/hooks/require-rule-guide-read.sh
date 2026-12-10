@@ -22,7 +22,7 @@ case "$1" in
         if [ -e "$marker" ]; then
             exit 0
         fi
-        echo "규칙, 스킬, 훅을 쓰거나 고치기 전에 ~/.agents/규칙제작방법.md를 먼저 읽는다. 읽은 뒤 다시 시도한다." >&2
+        echo "규칙, 스킬, 훅을 쓰거나 고치기 전에 ~/.agents/규칙제작방법.md를 Read 도구로 먼저 읽는다. Bash로 읽으면 인정되지 않는다. 읽은 뒤 다시 시도한다." >&2
         exit 2
         ;;
 esac
