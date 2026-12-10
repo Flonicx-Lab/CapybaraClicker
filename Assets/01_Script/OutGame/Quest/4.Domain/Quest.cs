@@ -64,6 +64,15 @@ public class Quest : IReadOnlyQuest
         return rewards;
     }
 
+    // 달성하고 못 받은 단계가 초기화로 사라지지 않게 먼저 모두 받는다.
+    public List<Currency> CloseDay()
+    {
+        List<Currency> rewards = ClaimAll();
+        Progress = 0d;
+        ClaimedStepCount = 0;
+        return rewards;
+    }
+
     private static void ValidateAmount(double amount, string paramName)
     {
         if (double.IsNaN(amount) || double.IsInfinity(amount) || amount < 0d)

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// 퀘스트 표를 검사하고 줄별 진행 상태를 보관·저장하며 변경을 알린다.
+// 퀘스트 표를 검사하고 줄별 진행 상태와 초기화 날짜를 보관·저장하며 변경과 날짜 경과를 알린다.
 public class QuestManager : SingletonBehaviour<QuestManager>
 {
     private const float ProgressSaveDelay = 5f; // 클릭마다 저장하지 않고 모아서 저장하는 최대 지연
@@ -11,10 +11,14 @@ public class QuestManager : SingletonBehaviour<QuestManager>
 
     private readonly Dictionary<QuestType, Quest> _questsByType = new();
     private IQuestRepository _repository;
+    private QuestDailyReset _dailyReset;
     private bool _hasUnsavedProgress;
     private float _unsavedTimer;
 
     public event Action OnQuestChanged;
+    public event Action OnDayOver;
+
+    public bool IsDayOver => _dailyReset != null && _dailyReset.IsNewDay(DateTime.Today);
 
     public bool HasClaimable
     {
@@ -58,10 +62,23 @@ public class QuestManager : SingletonBehaviour<QuestManager>
         {
             _questsByType.Add(spec.Type, _repository.Load(spec));
         }
+
+        _dailyReset = new QuestDailyReset(_repository.LoadResetDate());
     }
 
     private void Update()
     {
+        if (_dailyReset == null)
+        {
+            return;
+        }
+
+        // 하루를 닫으면 보상을 지급해야 해서 매니저는 알리기만 하고 닫기는 UseCase가 한다.
+        if (IsDayOver)
+        {
+            OnDayOver?.Invoke();
+        }
+
         if (!_hasUnsavedProgress)
         {
             return;
@@ -142,6 +159,26 @@ public class QuestManager : SingletonBehaviour<QuestManager>
             OnQuestChanged?.Invoke();
         }
 
+        return rewards;
+    }
+
+    public List<Currency> CloseDay()
+    {
+        var rewards = new List<Currency>();
+        if (!_dailyReset.TryAdvance(DateTime.Today))
+        {
+            return rewards;
+        }
+
+        foreach (Quest quest in _questsByType.Values)
+        {
+            rewards.AddRange(quest.CloseDay());
+            _repository.Save(quest);
+        }
+
+        _repository.SaveResetDate(_dailyReset.LastResetDate);
+        _hasUnsavedProgress = false;
+        OnQuestChanged?.Invoke();
         return rewards;
     }
 

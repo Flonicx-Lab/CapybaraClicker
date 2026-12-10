@@ -203,6 +203,50 @@ public class QuestTests
     }
 
     [Test]
+    public void 진행도_67_수령_단계_1에서_하루를_닫으면_지급_없이_진행도_0_수령_단계_0이다()
+    {
+        // 준비: 1단계를 받고 2단계 목표에 못 미친 줄을 만든다.
+        var quest = new Quest(QuestTestData.CreateSpec(QuestType.Click), 67d, 1);
+
+        // 실행: 하루를 닫는다.
+        List<Currency> rewards = quest.CloseDay();
+
+        // 확인: 지급이 없고 처음 상태로 돌아가야 한다.
+        Assert.That(rewards, Is.Empty);
+        Assert.That(quest.Progress, Is.EqualTo(0d));
+        Assert.That(quest.ClaimedStepCount, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void 진행도_150에서_받지_않고_하루를_닫으면_골드_200과_500을_받고_처음으로_돌아간다()
+    {
+        // 준비: 1, 2단계를 달성하고 받지 않은 줄을 만든다.
+        var quest = new Quest(QuestTestData.CreateSpec(QuestType.Click), 150d);
+
+        // 실행: 하루를 닫는다.
+        List<Currency> rewards = quest.CloseDay();
+
+        // 확인: 두 단계 보상을 받고 처음 상태로 돌아가야 한다.
+        Assert.That(rewards, Is.EqualTo(new[] { new Currency(CurrencyType.Gold, 200d), new Currency(CurrencyType.Gold, 500d) }));
+        Assert.That(quest.Progress, Is.EqualTo(0d));
+        Assert.That(quest.ClaimedStepCount, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void 하루를_두_번_닫으면_두_번째는_빈_목록이다()
+    {
+        // 준비: 진행도 150인 줄의 하루를 한 번 닫는다.
+        var quest = new Quest(QuestTestData.CreateSpec(QuestType.Click), 150d);
+        quest.CloseDay();
+
+        // 실행: 한 번 더 닫는다.
+        List<Currency> rewards = quest.CloseDay();
+
+        // 확인: 두 번 지급하지 않아야 한다.
+        Assert.That(rewards, Is.Empty);
+    }
+
+    [Test]
     public void 진행도가_음수면_ArgumentOutOfRangeException이_난다()
     {
         // 준비: 줄 스펙을 만든다.

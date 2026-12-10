@@ -228,6 +228,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_QuestPopup
   _claimAllButton: {fileID: 3159925949886026162}
   _closeButton: {fileID: 5753531994610626609}
+  _resetText: {fileID: 6169433570138434590}
 --- !u!1 &591293686680104893
 GameObject:
   m_ObjectHideFlags: 0

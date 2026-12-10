@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -95,8 +96,36 @@ public class PlayerPrefsQuestRepositoryTests
         Assert.That(loaded.ClaimedStepCount, Is.EqualTo(5));
     }
 
+    [Test]
+    public void 초기화_날짜_저장값이_없으면_DateTime_MinValue다()
+    {
+        // 준비: 저장값이 없는 이메일의 저장소를 만든다.
+        var repository = new PlayerPrefsQuestRepository(EmailA);
+
+        // 실행: 초기화 날짜를 불러온다.
+        DateTime resetDate = repository.LoadResetDate();
+
+        // 확인: 가장 이른 날짜여야 한다.
+        Assert.That(resetDate, Is.EqualTo(DateTime.MinValue));
+    }
+
+    [Test]
+    public void 초기화_날짜_2026_12_10을_저장하고_불러오면_같은_날짜다()
+    {
+        // 준비: 2026-12-10을 저장한다.
+        var date = new DateTime(2026, 12, 10);
+        new PlayerPrefsQuestRepository(EmailA).SaveResetDate(date);
+
+        // 실행: 새 저장소로 불러온다.
+        DateTime loaded = new PlayerPrefsQuestRepository(EmailA).LoadResetDate();
+
+        // 확인: 같은 날짜여야 한다.
+        Assert.That(loaded, Is.EqualTo(date));
+    }
+
     private static void DeleteKeys(string email)
     {
+        PlayerPrefs.DeleteKey($"{email}_Quest_ResetDate");
         foreach (QuestType type in System.Enum.GetValues(typeof(QuestType)))
         {
             PlayerPrefs.DeleteKey($"{email}_Quest_{type}_Progress");
