@@ -58,6 +58,7 @@
 - 에디터 명령이 한 번이라도 타임아웃되면 저장·리로드 확인 창이 떠 있다고 보고 기다리지 않는다. 바로 멈추고 사령관께 에디터 화면을 봐 달라고 요청한다.
 - 규칙은 CLAUDE.md와 AGENTS.md에 같은 내용으로 더한다. 두 파일은 첫 줄 제목만 다르다. GEMINI.md는 CLAUDE.md를 불러온다.
 - 코드를 고친 뒤에는 Unity Console에 컴파일 오류가 없는지 확인한다.
+- Play 확인은 Play 시작 뒤 `VerifyGameEntry.SignInAndLoadGame(VerifyGameEntry.AiEmail)`로 들어가고, Play를 끈 뒤 `VerifyGameEntry.DeleteVerifyData()`로 검증 계정의 저장값을 모두 지운다. 사람 검증의 사전 준비는 `VerifyGameEntry.EnterFresh(VerifyGameEntry.HumanEmail)`로 시작한다.
 - 작업 브랜치마다 Docs/features/{기능}/process-notes.md에 진행 중 드러난 문제와 조치를 적는다. 브랜치를 머지하기 전에 훑어 반복될 원인을 규칙 후보로 보고한다.
 
 ## 영역별 규칙
