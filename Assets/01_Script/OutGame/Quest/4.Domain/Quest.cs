@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 // 퀘스트 한 줄의 하루 누적 진행도와 받은 단계 수를 보관하고 단계 수령 규칙을 지킨다.
 public class Quest : IReadOnlyQuest
@@ -50,6 +51,17 @@ public class Quest : IReadOnlyQuest
         reward = CurrentStep.Reward;
         ClaimedStepCount++;
         return true;
+    }
+
+    public List<Currency> ClaimAll()
+    {
+        var rewards = new List<Currency>();
+        while (TryClaim(out Currency reward))
+        {
+            rewards.Add(reward);
+        }
+
+        return rewards;
     }
 
     private static void ValidateAmount(double amount, string paramName)

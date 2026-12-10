@@ -16,6 +16,22 @@ public class QuestManager : SingletonBehaviour<QuestManager>
 
     public event Action OnQuestChanged;
 
+    public bool HasClaimable
+    {
+        get
+        {
+            foreach (Quest quest in _questsByType.Values)
+            {
+                if (quest.CanClaim)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
     protected override void Awake()
     {
         base.Awake();
@@ -104,6 +120,29 @@ public class QuestManager : SingletonBehaviour<QuestManager>
         _repository.Save(quest);
         OnQuestChanged?.Invoke();
         return true;
+    }
+
+    public List<Currency> ClaimAll()
+    {
+        var rewards = new List<Currency>();
+        foreach (Quest quest in _questsByType.Values)
+        {
+            List<Currency> questRewards = quest.ClaimAll();
+            if (questRewards.Count == 0)
+            {
+                continue;
+            }
+
+            _repository.Save(quest);
+            rewards.AddRange(questRewards);
+        }
+
+        if (rewards.Count > 0)
+        {
+            OnQuestChanged?.Invoke();
+        }
+
+        return rewards;
     }
 
     private Quest GetEntity(QuestType type)

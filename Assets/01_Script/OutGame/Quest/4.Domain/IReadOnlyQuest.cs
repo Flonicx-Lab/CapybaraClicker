@@ -5,6 +5,7 @@ public interface IReadOnlyQuest
     QuestType Type { get; }
     double Progress { get; }
     int ClaimedStepCount { get; }
+    bool IsCompleted { get; }
     QuestStepSpec CurrentStep { get; }
     double DisplayProgress { get; }
     bool CanClaim { get; }

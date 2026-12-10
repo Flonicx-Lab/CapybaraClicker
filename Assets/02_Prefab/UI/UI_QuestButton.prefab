@@ -286,3 +286,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UI_QuestButton
   _popup: {fileID: 0}
+  _redDot: {fileID: 3232635332878991963}

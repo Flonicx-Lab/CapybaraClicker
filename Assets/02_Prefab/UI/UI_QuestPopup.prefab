@@ -226,6 +226,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e59d9b178d537c742aeabe29c9ad67f5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UI_QuestPopup
+  _claimAllButton: {fileID: 3159925949886026162}
   _closeButton: {fileID: 5753531994610626609}
 --- !u!1 &591293686680104893
 GameObject:
