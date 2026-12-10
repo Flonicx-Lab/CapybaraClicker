@@ -20,6 +20,13 @@
       "check": "룰렛창이 열리고 자동으로 한 번 돈다.\n회전 시간 3초와 MessageText 문구(두근두근! / n젬을 받았습니다.)를 본다.\n그대로 둘지, 고칠 값을 정한다.",
       "scene": "Assets/00_Scene/LoginScene.unity",
       "setup": "roulette-spin"
+    },
+    {
+      "id": "quest-AC1-15",
+      "title": "퀘스트 줄 상태 전환",
+      "check": "퀘스트창이 열리고 클릭 줄이 45/50에서 0.6초 간격으로 다섯 번 올라 50/50이 된다.\n진행 중에서 수령 가능으로 바뀔 때 행 배경, 진행 바, 버튼 스프라이트가 어색하지 않게 바뀌는지 본다.",
+      "scene": "Assets/00_Scene/LoginScene.unity",
+      "setup": "quest-claimable"
     }
   ]
 }

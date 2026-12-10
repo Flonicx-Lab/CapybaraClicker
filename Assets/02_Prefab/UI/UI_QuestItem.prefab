@@ -731,6 +731,7 @@ GameObject:
   - component: {fileID: 3823683388647614531}
   - component: {fileID: 3622376767643579465}
   - component: {fileID: 7511232812261886470}
+  - component: {fileID: 222276952612141842}
   m_Layer: 5
   m_Name: UI_QuestItem
   m_TagString: Untagged
@@ -833,6 +834,34 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+--- !u!114 &222276952612141842
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3471831888846426214}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af26bed5ce00bed4e9b6160aa49ef65d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UI_QuestItem
+  _questType: 0
+  _background: {fileID: 3823683388647614531}
+  _rewardIcon: {fileID: 2997962791032252933}
+  _nameText: {fileID: 8281407334246804700}
+  _progressBar: {fileID: 41893693017691112}
+  _progressFill: {fileID: 355464248864749924}
+  _progressText: {fileID: 2056246529686117724}
+  _rewardText: {fileID: 4433548867095308029}
+  _claimButton: {fileID: 8115751205916377257}
+  _claimLabel: {fileID: 1243347257203674242}
+  _inProgressBackground: {fileID: 21300000, guid: 8a8be781c4864af58bba90e057140afd, type: 3}
+  _claimableBackground: {fileID: 21300000, guid: d1287aa33d644d949c51725abbd077ce, type: 3}
+  _partialFill: {fileID: 21300000, guid: acd225a1e791445cbef1271c413ae208, type: 3}
+  _fullFill: {fileID: 21300000, guid: 77b54788eaa44a7b88ffdf1258a46218, type: 3}
+  _goldIcon: {fileID: 21300000, guid: f7c6283846454684faffe7613c379088, type: 3}
+  _gemIcon: {fileID: 21300000, guid: eb46eede900d22f41a88c2a6c2b42730, type: 3}
 --- !u!1 &4474249421284699838
 GameObject:
   m_ObjectHideFlags: 0

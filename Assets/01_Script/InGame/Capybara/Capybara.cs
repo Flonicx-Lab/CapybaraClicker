@@ -19,6 +19,7 @@ public class Capybara : MonoBehaviour
         if (clickType == ClickType.Manual)
         {
             FeverManager.Instance.RecordManualClick();
+            QuestManager.Instance.Record(QuestType.Click, 1d);
         }
 
         if (_feedbackContainer != null)
