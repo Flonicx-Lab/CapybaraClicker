@@ -1496,6 +1496,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendanceSlot
   _dayText: {fileID: 600894702136194796}
   _currencyIcon: {fileID: 2658802494499777655}
+  _check: {fileID: 2515634476213366687}
 --- !u!1 &2480922812994164041
 GameObject:
   m_ObjectHideFlags: 0
@@ -2501,6 +2502,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendanceSlot
   _dayText: {fileID: 5696685657750261717}
   _currencyIcon: {fileID: 8393790245787680398}
+  _check: {fileID: 3545960024375413545}
 --- !u!1 &3505399480894342143
 GameObject:
   m_ObjectHideFlags: 0
@@ -3145,6 +3147,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendanceSlot
   _dayText: {fileID: 5152114898840088484}
   _currencyIcon: {fileID: 8939073075916840703}
+  _check: {fileID: 4529991664441290956}
 --- !u!1 &4228153180196696965
 GameObject:
   m_ObjectHideFlags: 0
@@ -4203,6 +4206,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendanceSlot
   _dayText: {fileID: 4121295287224589189}
   _currencyIcon: {fileID: 163187967821032158}
+  _check: {fileID: 491571072753483435}
 --- !u!1 &5150048018684807441
 GameObject:
   m_ObjectHideFlags: 0
@@ -4298,6 +4302,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendanceSlot
   _dayText: {fileID: 4104864038209363384}
   _currencyIcon: {fileID: 253717487247092963}
+  _check: {fileID: 6962033446622048323}
 --- !u!1 &5243079511635986155
 GameObject:
   m_ObjectHideFlags: 0
@@ -5578,6 +5583,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendanceSlot
   _dayText: {fileID: 2320480623612885876}
   _currencyIcon: {fileID: 1965269801438480943}
+  _check: {fileID: 1249242409777110732}
 --- !u!1 &6922429960797393624
 GameObject:
   m_ObjectHideFlags: 0
@@ -6640,6 +6646,7 @@ MonoBehaviour:
   _goldIcon: {fileID: 21300000, guid: f7c6283846454684faffe7613c379088, type: 3}
   _gemIcon: {fileID: 21300000, guid: eb46eede900d22f41a88c2a6c2b42730, type: 3}
   _closeButton: {fileID: 7265999942549944037}
+  _claimButton: {fileID: 1803354095880356334}
   _confetti: {fileID: 3262171836866175546}
 --- !u!1 &8200590151696863296
 GameObject:
@@ -7135,3 +7142,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendanceSlot
   _dayText: {fileID: 407902994095203833}
   _currencyIcon: {fileID: 4529252545050743970}
+  _check: {fileID: 3302908021246154972}
