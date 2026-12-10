@@ -31,6 +31,12 @@ public class PurchaseUpgradeUseCase
             return false;
         }
 
-        return UpgradeManager.Instance.TryLevelUp(type);
+        if (!UpgradeManager.Instance.TryLevelUp(type))
+        {
+            return false;
+        }
+
+        QuestManager.Instance.Record(QuestType.UpgradePurchase, 1d);
+        return true;
     }
 }

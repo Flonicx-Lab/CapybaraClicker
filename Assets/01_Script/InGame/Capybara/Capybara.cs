@@ -15,6 +15,8 @@ public class Capybara : MonoBehaviour
         // 기록보다 먼저 곱해야 피버를 켜는 클릭이 평소 데미지로 남는다.
         double dealtDamage = damage * FeverManager.Instance.Fever.DamageMultiplier;
         CurrencyManager.Instance.Add(CurrencyType.Gold, dealtDamage);
+        // 클릭과 자동 수입만 골드 획득량 퀘스트에 센다. 보상 골드는 이 경로를 거치지 않는다.
+        QuestManager.Instance.Record(QuestType.GoldEarned, dealtDamage);
 
         if (clickType == ClickType.Manual)
         {

@@ -30,6 +30,21 @@ public class QuestTableAssetTests
         Assert.DoesNotThrow(validate);
     }
 
+    [TestCase(QuestType.Click, new[] { 50d, 150d, 400d, 800d, 1500d })]
+    [TestCase(QuestType.UpgradePurchase, new[] { 3d, 8d, 15d, 25d, 40d })]
+    [TestCase(QuestType.GoldEarned, new[] { 500d, 2000d, 10000d, 50000d, 200000d })]
+    public void 줄별_목표가_확정_스펙_표와_같다(QuestType type, double[] expectedTargets)
+    {
+        // 준비: 그 종류의 줄을 찾는다.
+        QuestSpec quest = _table.Quests.First(spec => spec.Type == type);
+
+        // 실행: 단계 목표를 순서대로 읽는다.
+        double[] targets = quest.Steps.Select(step => step.Target).ToArray();
+
+        // 확인: 확정 스펙 표와 같아야 한다.
+        Assert.That(targets, Is.EqualTo(expectedTargets));
+    }
+
     [Test]
     public void 모든_줄의_젬_합은_30이고_룰렛_하루_기대값보다_크다()
     {
