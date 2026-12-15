@@ -30,20 +30,45 @@ git diff --cached --name-only --diff-filter=ACMR -- "$SCRIPT_DIR" | grep '\.cs$'
     fi
 done || exit 1
 
-# 4. GitHub Desktop처럼 PATH가 짧은 환경에서도 dotnet을 찾는다.
+# 4. 주석(규칙서 6장): 새로 쓴 줄에서 모양만으로 판정되는 위반을 막는다. 뜻으로 판정하는 6.2는 리뷰가 짚는다.
+#    AI는 이미 있는 주석을 따라 쓰므로 새 줄만 막아도 위반이 퍼지지 않는다.
+git diff --cached --name-only --diff-filter=ACMR -- "$SCRIPT_DIR" | grep '\.cs$' | while IFS= read -r file; do
+    added=$(git diff --cached -U0 -- "$file" | grep '^+' | grep -v '^+++' | cut -c2-)
+    for rule in \
+        '^[[:space:]]*//[[:space:]]*[0-9]+[.)][[:space:]]|단계 번호 주석입니다. 단계마다 함수로 빼면 함수 이름이 단계 이름이 됩니다(규칙서 6.4).' \
+        '^[[:space:]]*//([^/].*)?[;{}][[:space:]]*$|주석 처리된 코드입니다. 지우고 옛 코드는 버전 관리 이력에서 찾으세요(규칙서 6.8).' \
+        '^[[:space:]]*///|문서 주석입니다. 클래스 위 한 줄 // 요약과 이유 주석으로 충분합니다(규칙서 6.5).'; do
+        found=$(printf '%s\n' "$added" | grep -E "${rule%%|*}")
+        if [ -n "$found" ]; then
+            echo "[pre-commit] $file: ${rule#*|}"
+            printf '%s\n' "$found"
+            exit 1
+        fi
+    done
+done || exit 1
+
+# 새 파일은 첫 타입 선언 바로 위에 책임 한 문장 주석이 있어야 한다(규칙서 6.3). 특성 줄은 건너뛴다.
+git diff --cached --name-only --diff-filter=A -- "$SCRIPT_DIR" | grep '\.cs$' | while IFS= read -r file; do
+    if ! git show ":$file" | awk '/^[[:space:]]*\[/ { next } !/^[[:space:]]*\/\// && /(class|struct|interface|enum|record) [A-Za-z_]/ { exit (prev !~ /^[[:space:]]*\/\//) } { prev = $0 }'; then
+        echo "[pre-commit] $file: 첫 타입 선언 바로 위에 책임을 한 문장 // 주석으로 적으세요(규칙서 6.3)."
+        exit 1
+    fi
+done || exit 1
+
+# 5. GitHub Desktop처럼 PATH가 짧은 환경에서도 dotnet을 찾는다.
 export PATH="$PATH:/c/Program Files/dotnet:/usr/local/share/dotnet:$HOME/.dotnet"
 if ! command -v dotnet >/dev/null 2>&1; then
     echo "[pre-commit] dotnet을 찾지 못했습니다. .NET SDK를 설치한 뒤 다시 커밋하세요."
     exit 1
 fi
 
-# 5. Unity 참조가 없으면 var 규칙 검사가 조용히 빠지므로 커밋을 멈춘다.
+# 6. Unity 참조가 없으면 var 규칙 검사가 조용히 빠지므로 커밋을 멈춘다.
 if [ "$(dotnet msbuild Tools/Lint/Lint.csproj -getProperty:HasUnityReferences 2>/dev/null | tr -d '\r')" != "true" ]; then
     echo "[pre-commit] Unity 참조를 찾지 못했습니다. Unity Hub 기본 위치에 프로젝트 버전의 Unity를 설치하고 프로젝트를 한 번 연 뒤 다시 커밋하세요."
     echo "다른 위치에 설치했다면 환경 변수 UnityEditorDir에 Editor 폴더 경로를 지정하세요."
     exit 1
 fi
 
-# 6. .editorconfig 규칙 위반이 있으면 커밋을 멈춘다.
+# 7. .editorconfig 규칙 위반이 있으면 커밋을 멈춘다.
 echo "[pre-commit] C# 코드 규칙 검사: $SCRIPT_DIR"
 dotnet format Tools/Lint/Lint.csproj --verify-no-changes --severity warn
