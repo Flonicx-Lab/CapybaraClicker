@@ -60,22 +60,24 @@ public class UI_Login : MonoBehaviour
         RefreshInputState();
     }
 
-    private void OnLoginButtonClicked()
+    private async void OnLoginButtonClicked()
     {
         if (_isLoading)
         {
             return;
         }
 
-        AuthResult result = _logInOrRegisterUseCase.Execute(_emailInputField.text, _passwordInputField.text);
+        // 응답을 기다리는 동안 버튼이 다시 눌려 요청이 겹치지 않게 먼저 막는다.
+        _isLoading = true;
+        AuthResult result = await _logInOrRegisterUseCase.Execute(_emailInputField.text, _passwordInputField.text);
         if (!result.IsSuccess)
         {
             _messageText.text = GetFailMessage(result.FailReason);
+            _isLoading = false;
             return;
         }
 
         _messageText.text = string.Empty;
-        _isLoading = true;
         _loginPanel.SetActive(false);
         _loadingPanel.SetActive(true);
         StartCoroutine(LoadGameSceneRoutine());

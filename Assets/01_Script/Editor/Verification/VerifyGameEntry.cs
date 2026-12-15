@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Text.RegularExpressions;
+using Cysharp.Threading.Tasks;
 using Microsoft.Win32;
 using UnityEditor;
 using UnityEngine;
@@ -25,19 +26,24 @@ public static class VerifyGameEntry
     public static IEnumerator EnterFresh(string email)
     {
         DeleteVerifyData(email);
-        SignInAndLoadGame(email);
+        yield return SignInAndLoadGame(email).ToCoroutine();
         yield return SceneLoadWaitSeconds;
     }
 
     // 저장값을 미리 넣어 둔 확인은 지우지 않고 이것으로 들어간다.
-    public static string SignInAndLoadGame(string email)
+    public static async UniTask<string> SignInAndLoadGame(string email)
     {
         AccountManager accountManager = AccountManager.Instance;
         var account = new Account(email, Password);
-        string result = accountManager.Register(account).IsSuccess ? "가입" : "로그인";
-        if (result == "로그인" && !accountManager.LogIn(account).IsSuccess)
+        AuthResult registerResult = await accountManager.Register(account);
+        string result = registerResult.IsSuccess ? "가입" : "로그인";
+        if (result == "로그인")
         {
-            return "로그인 실패";
+            AuthResult logInResult = await accountManager.LogIn(account);
+            if (!logInResult.IsSuccess)
+            {
+                return "로그인 실패";
+            }
         }
 
         SceneManager.LoadScene(GameSceneName);
