@@ -1,16 +1,16 @@
 using System;
-using System.Collections;
 using UnityEngine;
-using UnityEngine.Networking;
 
-// 서버 출석 보상을 불러오고 일차별 보상을 알려 준다.
+// 보상 저장소에서 출석 보상을 불러오고 일차별 보상을 알려 준다.
 public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 {
     [SerializeField] private string _url = "http://10.20.0.2:8000/tables/attendance_reward";
+    [SerializeField] private AttendanceRewardTableSO _rewardTable; // 연결하면 서버 요청 없이 이 표를 쓴다
 
     private Currency[] _rewards;
     private Attendance _attendance;
     private IAttendanceRepository _repository;
+    private IAttendanceRewardRepository _rewardRepository;
     private DayChangeDetector _dayChangeDetector;
 
     public event Action OnAttendanceChanged;
@@ -33,33 +33,30 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
         }
 
         _repository = new PlayerPrefsAttendanceRepository(AccountManager.Instance.Email);
+        _rewardRepository = CreateRewardRepository();
         _attendance = _repository.Load();
         _dayChangeDetector = new DayChangeDetector(DateTime.Today);
     }
 
-    private IEnumerator Start()
+    private async void Start()
     {
         if (Instance != this || _attendance == null)
         {
-            yield break;
-        }
-
-        using var request = UnityWebRequest.Get(_url);
-        yield return request.SendWebRequest();
-        if (request.result != UnityWebRequest.Result.Success)
-        {
-            Debug.LogError("출석 CSV 요청에 실패했습니다. 서버와 주소를 확인하세요. " + request.error, this);
-            yield break;
+            return;
         }
 
         try
         {
-            _rewards = AttendanceCsvParser.Parse(request.downloadHandler.text);
+            _rewards = await _rewardRepository.LoadAsync(destroyCancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
         }
         catch (Exception exception)
         {
-            Debug.LogError("출석 CSV를 읽지 못했습니다. CSV 내용을 확인하세요. " + exception.Message, this);
-            yield break;
+            Debug.LogError("출석 보상을 불러오지 못했습니다. 서버나 보상 표를 확인하세요. " + exception.Message, this);
+            return;
         }
 
         OnAttendanceChanged?.Invoke();
@@ -105,9 +102,19 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
     {
         if (!IsLoaded)
         {
-            throw new InvalidOperationException("출석 CSV 로딩이 끝난 뒤 보상을 조회하세요.");
+            throw new InvalidOperationException("출석 보상 로딩이 끝난 뒤 보상을 조회하세요.");
         }
 
         return _rewards[dayIndex];
+    }
+
+    private IAttendanceRewardRepository CreateRewardRepository()
+    {
+        if (_rewardTable != null)
+        {
+            return new TableAttendanceRewardRepository(_rewardTable);
+        }
+
+        return new ServerAttendanceRewardRepository(_url);
     }
 }
