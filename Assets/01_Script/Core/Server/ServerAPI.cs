@@ -1,51 +1,41 @@
-﻿using System;
 using Cysharp.Threading.Tasks;
-using UnityEngine;
 using UnityEngine.Networking;
 
-// 게임 API 서버에 요청을 보내고 응답(ServerResponse)를 반환하는 정적 클래스
+// 게임 API 서버의 상태 코드와 응답 본문을 호출자에게 전달한다.
 public static class ServerApi
 {
     private const string BaseUrl = "http://127.0.0.1:8000";
+    private const int RequestTimeout = 10;
 
     public static async UniTask<ServerResponse> GetAsync(string path)
     {
-        // 주소와 경로를 합쳐서 최종 주소를 만든다.
-        string finalUrl = BaseUrl + path;
-
-        // Get 요청을 만든다.
-        using (var request = UnityWebRequest.Get(finalUrl))
+        using (var request = UnityWebRequest.Get(BaseUrl + path))
         {
-            // 요청을 보낸다.
-            await request.SendWebRequest().ToUniTask();
-
-            if (request.result != UnityWebRequest.Result.Success)
-            {
-                Debug.LogError($"서버 요청에 실패했습니다. {path}, {request.error}");
-            }
-
-            return new ServerResponse(request.responseCode, request.downloadHandler.text);
+            return await SendAsync(request);
         }
     }
 
     public static async UniTask<ServerResponse> PostAsync(string path, string json)
     {
-        string finalUrl = BaseUrl + path;
-
-        // Post 요청을 만든다.
-        using (var request = UnityWebRequest.Post(finalUrl, json, "application/json"))
+        using (var request = UnityWebRequest.Post(BaseUrl + path, json, "application/json"))
         {
-            // 요청을 보낸다.
-            try
-            {
-                await request.SendWebRequest().ToUniTask();
-            }
-            catch (Exception e)
-            {
-                Debug.LogError($"서버 요청에 실패했습니다. {path}, {e.Message}");
-            }
-
-            return new ServerResponse(request.responseCode, request.downloadHandler.text);
+            return await SendAsync(request);
         }
+    }
+
+    private static async UniTask<ServerResponse> SendAsync(UnityWebRequest request)
+    {
+        request.timeout = RequestTimeout;
+        try
+        {
+            await request.SendWebRequest().ToUniTask();
+        }
+        catch (UnityWebRequestException)
+        {
+            // 이미 가입된 계정 같은 HTTP 실패는 호출자가 상태 코드로 판단한다.
+            // 연결 실패도 상태 코드 0인 실패 응답으로 전달하며 성공으로 바꾸지 않는다.
+        }
+
+        return new ServerResponse(request.responseCode, request.downloadHandler.text);
     }
 }

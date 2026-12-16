@@ -1,16 +1,31 @@
-// 플레이어 데이터 저장소를 보관하고 재화와 업그레이드에 제공한다.
+using Cysharp.Threading.Tasks;
+
+// 로그인에서 불러온 플레이어 데이터 저장소를 씬 전환 후에도 유지한다.
 public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
 {
-    private PlayerDataRepository _repository;
+    private readonly PlayerDataRepository _repository = new();
 
     public ICurrencyRepository CurrencyRepository => _repository;
     public IUpgradeRepository UpgradeRepository => _repository;
 
-    private void Awake()
+    protected override void Awake()
     {
         base.Awake();
-        _repository = new PlayerDataRepository();
+        if (Instance != this)
+        {
+            return;
+        }
 
         DontDestroyOnLoad(gameObject);
+    }
+
+    public UniTask LoadAsync()
+    {
+        return _repository.LoadAsync();
+    }
+
+    public UniTask SaveAsync()
+    {
+        return _repository.SaveAsync();
     }
 }
