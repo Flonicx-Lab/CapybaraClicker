@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -18,12 +18,18 @@ public class QuestManager : SingletonBehaviour<QuestManager>
     public event Action OnQuestChanged;
     public event Action OnDayOver;
 
-    public bool IsDayOver => _dailyReset != null && _dailyReset.IsNewDay(DateTime.Today);
+    public bool IsDayOver => _dailyReset != null && PlayerDataManager.Instance.IsAvailable &&
+        _dailyReset.IsNewDay(PlayerDataManager.Instance.Today);
 
     public bool HasClaimable
     {
         get
         {
+            if (!PlayerDataManager.Instance.IsAvailable)
+            {
+                return false;
+            }
+
             foreach (Quest quest in _questsByType.Values)
             {
                 if (quest.CanClaim)
@@ -57,13 +63,14 @@ public class QuestManager : SingletonBehaviour<QuestManager>
             return;
         }
 
-        _repository = new PlayerPrefsQuestRepository(AccountManager.Instance.Email);
+        _repository = PlayerDataManager.Instance.QuestRepository;
         foreach (QuestSpec spec in _questTable.Quests)
         {
             _questsByType.Add(spec.Type, _repository.Load(spec));
         }
 
         _dailyReset = new QuestDailyReset(_repository.LoadResetDate());
+        PlayerDataManager.Instance.OnAvailabilityChanged += OnAvailabilityChanged;
     }
 
     private void Update()
@@ -101,6 +108,11 @@ public class QuestManager : SingletonBehaviour<QuestManager>
 
     private void OnDestroy()
     {
+        if (PlayerDataManager.Instance != null)
+        {
+            PlayerDataManager.Instance.OnAvailabilityChanged -= OnAvailabilityChanged;
+        }
+
         SaveUnsavedProgress();
     }
 
@@ -128,6 +140,12 @@ public class QuestManager : SingletonBehaviour<QuestManager>
 
     public bool TryClaim(QuestType type, out Currency reward)
     {
+        if (!PlayerDataManager.Instance.IsAvailable)
+        {
+            reward = default;
+            return false;
+        }
+
         Quest quest = GetEntity(type);
         if (!quest.TryClaim(out reward))
         {
@@ -142,6 +160,11 @@ public class QuestManager : SingletonBehaviour<QuestManager>
     public List<Currency> ClaimAll()
     {
         var rewards = new List<Currency>();
+        if (!PlayerDataManager.Instance.IsAvailable)
+        {
+            return rewards;
+        }
+
         foreach (Quest quest in _questsByType.Values)
         {
             List<Currency> questRewards = quest.ClaimAll();
@@ -165,7 +188,12 @@ public class QuestManager : SingletonBehaviour<QuestManager>
     public List<Currency> CloseDay()
     {
         var rewards = new List<Currency>();
-        if (!_dailyReset.TryAdvance(DateTime.Today))
+        if (!PlayerDataManager.Instance.IsAvailable)
+        {
+            return rewards;
+        }
+
+        if (!_dailyReset.TryAdvance(PlayerDataManager.Instance.Today))
         {
             return rewards;
         }
@@ -190,6 +218,11 @@ public class QuestManager : SingletonBehaviour<QuestManager>
         }
 
         return quest;
+    }
+
+    private void OnAvailabilityChanged()
+    {
+        OnQuestChanged?.Invoke();
     }
 
     private void SaveUnsavedProgress()

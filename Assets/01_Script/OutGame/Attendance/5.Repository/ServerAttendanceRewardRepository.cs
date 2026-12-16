@@ -1,29 +1,63 @@
-using System;
+﻿using System;
 using System.Threading;
-using UnityEngine;
-using UnityEngine.Networking;
+using Cysharp.Threading.Tasks;
 
-// 서버에서 출석 보상표를 내려받아 일차순 보상으로 변환한다.
+// 서버 버전이 같은 출석 표와 진행 중인 표 요청을 재사용한다.
 public class ServerAttendanceRewardRepository : IAttendanceRewardRepository
 {
-    private readonly string _url;
+    private static string s_cachedUrl;
+    private static string s_cachedVersion;
+    private static Currency[] s_cachedRewards;
+    private static UniTaskCompletionSource<Currency[]> s_pending;
 
-    public ServerAttendanceRewardRepository(string url)
+    private readonly string _url;
+    private readonly string _version;
+
+    public ServerAttendanceRewardRepository(string url, string version = null)
     {
         _url = url;
+        _version = version ?? PlayerDataManager.Instance.AttendanceTableVersion;
     }
 
-    public async Awaitable<Currency[]> LoadAsync(CancellationToken cancellationToken)
+    public async UnityEngine.Awaitable<Currency[]> LoadAsync(CancellationToken cancellationToken)
     {
-        using var request = UnityWebRequest.Get(_url);
-        using CancellationTokenRegistration registration = cancellationToken.Register(request.Abort);
-        await request.SendWebRequest();
         cancellationToken.ThrowIfCancellationRequested();
-        if (request.result != UnityWebRequest.Result.Success)
+        if (s_cachedRewards != null && s_cachedUrl == _url && s_cachedVersion == _version)
         {
-            throw new InvalidOperationException("출석 보상 요청에 실패했습니다. 서버와 주소를 확인하세요. " + request.error);
+            return s_cachedRewards;
         }
 
-        return AttendanceJsonParser.Parse(request.downloadHandler.text);
+        if (s_pending != null)
+        {
+            await s_pending.Task.AttachExternalCancellation(cancellationToken);
+            return await LoadAsync(cancellationToken);
+        }
+
+        var completion = new UniTaskCompletionSource<Currency[]>();
+        s_pending = completion;
+        try
+        {
+            string url = _url + "?version=" + Uri.EscapeDataString(_version);
+            ServerResponse response = await ServerApi.GetAsync(url, new ServerRequest(null, cancellationToken));
+            if (!response.IsSuccess)
+            {
+                throw new ServerRequestException(response);
+            }
+
+            Currency[] rewards = AttendanceJsonParser.Parse(response.Body);
+            cancellationToken.ThrowIfCancellationRequested();
+            s_cachedRewards = rewards;
+            s_cachedVersion = _version;
+            s_cachedUrl = _url;
+            s_pending = null;
+            completion.TrySetResult(rewards);
+            return rewards;
+        }
+        catch (Exception exception)
+        {
+            s_pending = null;
+            completion.TrySetException(exception);
+            return await completion.Task;
+        }
     }
 }

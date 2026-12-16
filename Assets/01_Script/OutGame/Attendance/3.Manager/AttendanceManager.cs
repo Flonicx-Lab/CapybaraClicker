@@ -1,12 +1,9 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 // 보상 저장소에서 출석 보상을 불러오고 일차별 보상을 알려 준다.
 public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 {
-    [SerializeField] private string _url = "http://10.20.0.2:8000/tables/attendance_reward";
-    [SerializeField] private AttendanceRewardTableSO _rewardTable; // 연결하면 서버 요청 없이 이 표를 쓴다
-
     private Currency[] _rewards;
     private Attendance _attendance;
     private IAttendanceRepository _repository;
@@ -16,8 +13,9 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
     public event Action OnAttendanceChanged;
 
     public bool IsLoaded => _rewards != null && _attendance != null;
-    public bool CanClaim => IsLoaded && _attendance.CanClaim(DateTime.Today);
-    public int DayIndex => _attendance.GetDayIndex(DateTime.Today);
+    public bool CanClaim => IsLoaded && PlayerDataManager.Instance.IsAvailable &&
+        _attendance.CanClaim(PlayerDataManager.Instance.Today);
+    public int DayIndex => _attendance.GetDayIndex(PlayerDataManager.Instance.Today);
 
     protected override void Awake()
     {
@@ -32,10 +30,11 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
             return;
         }
 
-        _repository = new PlayerPrefsAttendanceRepository(AccountManager.Instance.Email);
-        _rewardRepository = CreateRewardRepository();
+        _repository = PlayerDataManager.Instance.AttendanceRepository;
+        _rewardRepository = new ServerAttendanceRewardRepository("/tables/attendance_reward");
         _attendance = _repository.Load();
-        _dayChangeDetector = new DayChangeDetector(DateTime.Today);
+        _dayChangeDetector = new DayChangeDetector(PlayerDataManager.Instance.Today);
+        PlayerDataManager.Instance.OnAvailabilityChanged += OnAvailabilityChanged;
     }
 
     private async void Start()
@@ -69,7 +68,7 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
             return;
         }
 
-        if (_dayChangeDetector.TryDetectChange(DateTime.Today))
+        if (_dayChangeDetector.TryDetectChange(PlayerDataManager.Instance.Today))
         {
             OnAttendanceChanged?.Invoke();
         }
@@ -84,7 +83,7 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
         }
 
         reward = _rewards[DayIndex];
-        return _attendance.TryClaim(DateTime.Today);
+        return _attendance.TryClaim(PlayerDataManager.Instance.Today);
     }
 
     public void SaveClaim()
@@ -95,7 +94,7 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 
     public bool IsClaimed(int dayIndex)
     {
-        return _attendance.IsClaimed(dayIndex, DateTime.Today);
+        return _attendance.IsClaimed(dayIndex, PlayerDataManager.Instance.Today);
     }
 
     public Currency GetReward(int dayIndex)
@@ -108,13 +107,16 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
         return _rewards[dayIndex];
     }
 
-    private IAttendanceRewardRepository CreateRewardRepository()
+    private void OnDestroy()
     {
-        if (_rewardTable != null)
+        if (PlayerDataManager.Instance != null)
         {
-            return new TableAttendanceRewardRepository(_rewardTable);
+            PlayerDataManager.Instance.OnAvailabilityChanged -= OnAvailabilityChanged;
         }
+    }
 
-        return new ServerAttendanceRewardRepository(_url);
+    private void OnAvailabilityChanged()
+    {
+        OnAttendanceChanged?.Invoke();
     }
 }

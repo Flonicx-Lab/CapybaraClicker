@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
@@ -12,8 +13,9 @@ public class LocalAuthService : IAuthService
     public string LoggedInEmail { get; private set; }
 
     // 로컬 저장은 기다릴 일이 없어서 async 없이 이미 끝난 결과를 바로 돌려준다.
-    public UniTask<AuthResult> LogIn(Account account)
+    public UniTask<AuthResult> LogIn(Account account, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         string key = KeyPrefix + account.Email;
         if (!PlayerPrefs.HasKey(key))
         {
@@ -29,8 +31,9 @@ public class LocalAuthService : IAuthService
         return UniTask.FromResult(new AuthResult(true, null));
     }
 
-    public UniTask<AuthResult> Register(Account account)
+    public UniTask<AuthResult> Register(Account account, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         string key = KeyPrefix + account.Email;
         if (PlayerPrefs.HasKey(key))
         {

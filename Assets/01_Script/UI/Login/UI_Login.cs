@@ -1,5 +1,6 @@
-using System;
+﻿using System;
 using System.Collections;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using TMPro;
 using UnityEngine;
@@ -22,6 +23,8 @@ public class UI_Login : MonoBehaviour
     [SerializeField] private TMP_InputField _passwordInputField;
     [SerializeField] private TextMeshProUGUI _messageText;
     [SerializeField] private Button _loginButton;
+    [SerializeField] private TextMeshProUGUI _loginButtonLabel;
+    [SerializeField] private Button _modeLink;
 
     [Header("로딩")]
     [SerializeField] private GameObject _loginPanel;
@@ -32,10 +35,18 @@ public class UI_Login : MonoBehaviour
 
     private LogInOrRegisterUseCase _logInOrRegisterUseCase;
     private Selectable[] _tabTargets;
+    private readonly LoadLoginPlayerUseCase _loadPlayer = new();
+    private CancellationTokenSource _loadCancellation;
+    private string _loginButtonText;
+    private bool _hasLoadFailure;
+    private bool _isRetryDelayed;
+    private int _lastLoginFrame = -1;
 
     private void Start()
     {
         _logInOrRegisterUseCase = new LogInOrRegisterUseCase();
+        _loginButtonText = _loginButtonLabel.text;
+        PlayerDataManager.Instance.OnLoadRetry += OnLoadRetry;
         _tabTargets = new Selectable[] { _emailInputField, _passwordInputField, _loginButton };
         _emailInputField.onValueChanged.AddListener(OnInputValueChanged);
         _passwordInputField.onValueChanged.AddListener(OnInputValueChanged);
@@ -51,16 +62,35 @@ public class UI_Login : MonoBehaviour
         }
 
         Keyboard keyboard = Keyboard.current;
-        if (keyboard == null || !keyboard.tabKey.wasPressedThisFrame || EventSystem.current == null)
+        if (keyboard == null || EventSystem.current == null)
         {
             return;
         }
 
-        MoveFocus(keyboard.shiftKey.isPressed);
+        if (keyboard.tabKey.wasPressedThisFrame)
+        {
+            MoveFocus(keyboard.shiftKey.isPressed);
+        }
+
+        bool isSubmitPressed = keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame;
+        GameObject selected = EventSystem.current.currentSelectedGameObject;
+        bool canSubmit = selected == null || selected == _emailInputField.gameObject ||
+            selected == _passwordInputField.gameObject || selected == _loginButton.gameObject;
+        if (isSubmitPressed && canSubmit && _lastLoginFrame != Time.frameCount &&
+            _loginButton.IsActive() && _loginButton.IsInteractable())
+        {
+            _loginButton.onClick.Invoke();
+        }
     }
 
     private void OnDestroy()
     {
+        _loadCancellation?.Cancel();
+        if (PlayerDataManager.Instance != null)
+        {
+            PlayerDataManager.Instance.OnLoadRetry -= OnLoadRetry;
+        }
+
         if (_emailInputField != null)
         {
             _emailInputField.onValueChanged.RemoveListener(OnInputValueChanged);
@@ -109,6 +139,7 @@ public class UI_Login : MonoBehaviour
 
     private void OnInputValueChanged(string inputText)
     {
+        _hasLoadFailure = false;
         RefreshInputState();
     }
 
@@ -116,44 +147,108 @@ public class UI_Login : MonoBehaviour
     {
         if (_isLoading)
         {
+            _loadCancellation.Cancel();
+            PlayerDataManager.Instance.CancelLoad();
             return;
         }
 
-        // 응답을 기다리는 동안 버튼이 다시 눌려 요청이 겹치지 않게 먼저 막는다.
+        // 기본 Submit과 Enter 직접 처리가 같은 프레임에 로그인을 두 번 시작하지 않게 한다.
+        _lastLoginFrame = Time.frameCount;
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
+        _loadCancellation = cancellation;
         _isLoading = true;
-        _loginButton.interactable = false;
-        if (!await TryLoadPlayerAsync())
-        {
-            _isLoading = false;
-            _loginButton.interactable = _logInOrRegisterUseCase.CanExecute(_emailInputField.text, _passwordInputField.text);
-            return;
-        }
-
-        _loginPanel.SetActive(false);
-        _loadingPanel.SetActive(true);
-        StartCoroutine(LoadGameSceneRoutine());
-    }
-
-    private async UniTask<bool> TryLoadPlayerAsync()
-    {
+        SetLoginControls();
+        _messageText.text = "로그인과 데이터를 불러오고 있습니다. 취소할 수 있습니다.";
         try
         {
-            AuthResult result = await _logInOrRegisterUseCase.Execute(_emailInputField.text, _passwordInputField.text);
+            AuthResult result = await _loadPlayer.ExecuteAsync(_emailInputField.text, _passwordInputField.text, cancellation.Token);
             if (!result.IsSuccess)
             {
                 _messageText.text = GetFailMessage(result.FailReason);
-                return false;
+                return;
             }
 
-            await PlayerDataManager.Instance.LoadAsync();
-            return true;
+            _loginPanel.SetActive(false);
+            _loadingPanel.SetActive(true);
+            StartCoroutine(LoadGameSceneRoutine());
+        }
+        catch (OperationCanceledException)
+        {
+            if (this != null)
+            {
+                _messageText.text = "불러오기를 취소했습니다.";
+            }
+        }
+        catch (ServerRequestException exception)
+        {
+            HandleServerFailure(exception);
         }
         catch (Exception exception)
         {
-            Debug.LogWarning("진행 데이터를 불러오지 못했습니다. 서버 연결을 확인하세요. " + exception.Message, this);
-            _messageText.text = "진행 데이터를 불러오지 못했습니다.";
-            return false;
+            _hasLoadFailure = true;
+            _messageText.text = "데이터 형식이나 앱 버전을 확인해야 합니다. 입력은 유지됩니다.";
+            Debug.LogWarning("데이터 형식과 앱 버전을 확인하세요. " + exception.Message, this);
         }
+        finally
+        {
+            if (this != null)
+            {
+                _isLoading = false;
+                _loadCancellation = null;
+                SetLoginControls();
+            }
+        }
+    }
+
+    private void SetLoginControls()
+    {
+        _emailInputField.interactable = !_isLoading;
+        _passwordInputField.interactable = !_isLoading;
+        _modeLink.interactable = !_isLoading;
+        _loginButton.interactable = !_isRetryDelayed && (_isLoading ||
+            _logInOrRegisterUseCase.CanExecute(_emailInputField.text, _passwordInputField.text));
+        if (_isLoading)
+        {
+            _loginButtonLabel.text = "취소";
+            return;
+        }
+
+        _loginButtonLabel.text = _hasLoadFailure ? "재시도" : _loginButtonText;
+    }
+
+    private void OnLoadRetry(int retryCount)
+    {
+        if (_isLoading)
+        {
+            _messageText.text = "연결을 다시 시도합니다. " + retryCount + "/2, 취소할 수 있습니다.";
+        }
+    }
+
+    private void HandleServerFailure(ServerRequestException exception)
+    {
+        _hasLoadFailure = true;
+        if (exception.IsAuthenticationFailure || exception.StatusCode == 409)
+        {
+            AccountManager.Instance.LogOut();
+            _hasLoadFailure = false;
+            _messageText.text = "인증이 만료되었습니다. 다시 로그인해 주세요.";
+            return;
+        }
+
+        _messageText.text = "연결하지 못했습니다. 입력은 유지되며 다시 시도할 수 있습니다.";
+        if (exception.RetryDelay > TimeSpan.Zero)
+        {
+            _isRetryDelayed = true;
+            _messageText.text = "서버가 대기 시간을 지정했습니다. 잠시 후 재시도할 수 있습니다.";
+            StartCoroutine(WaitForRetryRoutine((float)exception.RetryDelay.TotalSeconds));
+        }
+    }
+
+    private IEnumerator WaitForRetryRoutine(float delay)
+    {
+        yield return new WaitForSecondsRealtime(delay);
+        _isRetryDelayed = false;
+        SetLoginControls();
     }
 
     private IEnumerator LoadGameSceneRoutine()
@@ -184,7 +279,7 @@ public class UI_Login : MonoBehaviour
         string password = _passwordInputField.text;
 
         _messageText.text = GetInputErrorMessage(email, password);
-        _loginButton.interactable = _logInOrRegisterUseCase.CanExecute(email, password);
+        SetLoginControls();
     }
 
     // 빈 칸은 아직 입력 전이므로 안내문 없이 버튼만 꺼 둔다.

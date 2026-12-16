@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -61,7 +61,7 @@ public class UI_QuestPopup : MonoBehaviour
     // 매 프레임 문자열을 만들지 않도록 남은 초가 바뀔 때만 글자를 고친다.
     private void RefreshResetText()
     {
-        TimeSpan remaining = QuestDailyReset.CalculateTimeUntilReset(DateTime.Now);
+        TimeSpan remaining = QuestDailyReset.CalculateTimeUntilReset(PlayerDataManager.Instance.Now);
         int seconds = (int)remaining.TotalSeconds;
         if (seconds == _shownSeconds)
         {

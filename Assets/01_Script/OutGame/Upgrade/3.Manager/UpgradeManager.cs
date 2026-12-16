@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -34,6 +34,15 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 
         _repository = PlayerDataManager.Instance.UpgradeRepository;
         InitializeUpgrades();
+        PlayerDataManager.Instance.OnAvailabilityChanged += OnAvailabilityChanged;
+    }
+
+    private void OnDestroy()
+    {
+        if (PlayerDataManager.Instance != null)
+        {
+            PlayerDataManager.Instance.OnAvailabilityChanged -= OnAvailabilityChanged;
+        }
     }
 
     public event Action<IReadOnlyUpgrade> OnUpgradeChanged;
@@ -64,6 +73,14 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
         }
 
         return upgrade;
+    }
+
+    private void OnAvailabilityChanged()
+    {
+        foreach (Upgrade upgrade in _upgradesByType.Values)
+        {
+            OnUpgradeChanged?.Invoke(upgrade);
+        }
     }
 
     private double CalculatePower(UpgradeType flatType, UpgradeType percentType)

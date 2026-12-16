@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 // 룰렛 보상 표를 검사하고 보관하며, 하루 사용 횟수를 저장하고 변경을 알린다.
@@ -35,9 +35,10 @@ public class RouletteManager : SingletonBehaviour<RouletteManager>
             return;
         }
 
-        _repository = new PlayerPrefsRouletteRepository(AccountManager.Instance.Email);
+        _repository = PlayerDataManager.Instance.RouletteRepository;
         _roulette = _repository.Load();
-        _dayChangeDetector = new DayChangeDetector(DateTime.Today);
+        _dayChangeDetector = new DayChangeDetector(PlayerDataManager.Instance.Today);
+        PlayerDataManager.Instance.OnAvailabilityChanged += OnAvailabilityChanged;
     }
 
     private void Update()
@@ -47,20 +48,38 @@ public class RouletteManager : SingletonBehaviour<RouletteManager>
             return;
         }
 
-        if (_dayChangeDetector.TryDetectChange(DateTime.Today))
+        if (_dayChangeDetector.TryDetectChange(PlayerDataManager.Instance.Today))
         {
             OnRouletteChanged?.Invoke();
         }
     }
 
+    private void OnDestroy()
+    {
+        if (PlayerDataManager.Instance != null)
+        {
+            PlayerDataManager.Instance.OnAvailabilityChanged -= OnAvailabilityChanged;
+        }
+    }
+
     public int GetRemaining()
     {
-        return _roulette.GetRemaining(DateTime.Today);
+        if (!PlayerDataManager.Instance.IsAvailable)
+        {
+            return 0;
+        }
+
+        return _roulette.GetRemaining(PlayerDataManager.Instance.Today);
     }
 
     public bool TryUse()
     {
-        if (!_roulette.TryUse(DateTime.Today))
+        if (!PlayerDataManager.Instance.IsAvailable)
+        {
+            return false;
+        }
+
+        if (!_roulette.TryUse(PlayerDataManager.Instance.Today))
         {
             return false;
         }
@@ -68,5 +87,10 @@ public class RouletteManager : SingletonBehaviour<RouletteManager>
         _repository.Save(_roulette);
         OnRouletteChanged?.Invoke();
         return true;
+    }
+
+    private void OnAvailabilityChanged()
+    {
+        OnRouletteChanged?.Invoke();
     }
 }

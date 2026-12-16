@@ -1,10 +1,15 @@
-// 시나리오
+﻿// 시나리오
 // "돈으로 업그레이드를 산다" 처럼 여러 도메인들이 협력해서 뭔가 작업을 하는 책임
 
 public class PurchaseUpgradeUseCase
 {
     public bool CanExecute(UpgradeType type)
     {
+        if (!PlayerDataManager.Instance.IsAvailable)
+        {
+            return false;
+        }
+
         IReadOnlyUpgrade upgrade = UpgradeManager.Instance.Get(type);
 
         if (upgrade.IsMaxLevel)

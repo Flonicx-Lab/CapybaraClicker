@@ -1,15 +1,32 @@
-using System;
+﻿using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
-// 플레이어 데이터를 서버에서 읽고 변경된 최신 상태를 순서대로 저장한다.
-public class PlayerDataRepository : ICurrencyRepository, IUpgradeRepository
+// 계정의 플레이어 상태를 한 번에 읽고 변경된 최신 상태를 순서대로 저장한다.
+public class PlayerDataRepository : ICurrencyRepository, IUpgradeRepository, IQuestRepository,
+    IAttendanceRepository, IRouletteRepository
 {
     private const string PlayerPath = "/player";
 
+    private readonly ServerRequest _context;
+    private readonly string _email;
     private PlayerData _playerData = new();
     private UniTaskCompletionSource _saveCompletion;
     private bool _hasPendingSave;
+
+    public event Action<Exception> OnSaveFailure;
+
+    public long Revision { get; private set; }
+    public PlayerLoadResponse LastLoad { get; private set; }
+    public bool CanSave { get; set; } = true;
+    public bool HasPendingSave => _hasPendingSave || _saveCompletion != null;
+
+    public PlayerDataRepository(ServerRequest context = null, string email = null)
+    {
+        _context = context;
+        _email = email;
+    }
 
     public void Save(Currency balance)
     {
@@ -17,10 +34,7 @@ public class PlayerDataRepository : ICurrencyRepository, IUpgradeRepository
         RequestSave();
     }
 
-    public Currency Load(CurrencyType type)
-    {
-        return _playerData.Get(type);
-    }
+    public Currency Load(CurrencyType type) => _playerData.Get(type);
 
     public void Save(Upgrade upgrade)
     {
@@ -28,37 +42,73 @@ public class PlayerDataRepository : ICurrencyRepository, IUpgradeRepository
         RequestSave();
     }
 
-    public int Load(UpgradeType type)
+    public int Load(UpgradeType type) => _playerData.Get(type);
+
+    public void Save(IReadOnlyQuest quest)
     {
-        return _playerData.Get(type);
+        _playerData.Set(quest);
+        RequestSave();
     }
 
-    public async UniTask LoadAsync()
-    {
-        // 저장 중 다시 읽어 최신 메모리 값을 과거 서버 값으로 덮지 않는다.
-        if (_hasPendingSave)
-        {
-            await SaveAsync();
-        }
-        else if (_saveCompletion != null)
-        {
-            await _saveCompletion.Task;
-        }
+    public Quest Load(QuestSpec spec) => _playerData.GetQuest(spec);
 
-        ServerResponse response = await ServerApi.GetAsync(PlayerPath);
+    public void SaveResetDate(DateTime resetDate)
+    {
+        _playerData.SetResetDate(resetDate);
+        RequestSave();
+    }
+
+    public DateTime LoadResetDate() => _playerData.QuestResetDate;
+
+    public void Save(Attendance attendance)
+    {
+        _playerData.Set(attendance);
+        RequestSave();
+    }
+
+    Attendance IAttendanceRepository.Load() => _playerData.GetAttendance();
+
+    public void Save(IReadOnlyRoulette roulette)
+    {
+        _playerData.Set(roulette);
+        RequestSave();
+    }
+
+    Roulette IRouletteRepository.Load() => _playerData.GetRoulette();
+
+    public async UniTask LoadAsync(CancellationToken cancellationToken = default)
+    {
+        PlayerLoadResponse response = await ReadAsync(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        Apply(response);
+    }
+
+    public void Apply(PlayerLoadResponse response)
+    {
+        _playerData = response.PlayerData;
+        Revision = response.Revision;
+        LastLoad = response;
+    }
+
+    public async UniTask<PlayerLoadResponse> ReadAsync(CancellationToken cancellationToken)
+    {
+        var context = new ServerRequest(_context?.AccessToken, cancellationToken);
+        ServerResponse response = await ServerApi.GetAsync(PlayerPath, context);
         EnsureSuccess(response);
-        PlayerData playerData = JsonUtility.FromJson<PlayerData>(response.Body);
-        if (playerData == null)
+        PlayerLoadResponse snapshot = JsonUtility.FromJson<PlayerLoadResponse>(response.Body);
+        if (snapshot == null)
         {
             throw new InvalidOperationException("서버 플레이어 데이터가 비어 있습니다.");
         }
 
-        playerData.Validate();
-        _playerData = playerData;
+        snapshot.Validate(_email);
+        cancellationToken.ThrowIfCancellationRequested();
+        return snapshot;
     }
 
     public UniTask SaveAsync()
     {
+        _context?.CancellationToken.ThrowIfCancellationRequested();
         _hasPendingSave = true;
         if (_saveCompletion != null)
         {
@@ -74,7 +124,7 @@ public class PlayerDataRepository : ICurrencyRepository, IUpgradeRepository
     private void RequestSave()
     {
         _hasPendingSave = true;
-        if (_saveCompletion == null)
+        if (CanSave && _saveCompletion == null)
         {
             SaveAsync().Forget(OnSaveFailed);
         }
@@ -88,8 +138,17 @@ public class PlayerDataRepository : ICurrencyRepository, IUpgradeRepository
             {
                 _hasPendingSave = false;
                 string json = JsonUtility.ToJson(_playerData);
-                ServerResponse response = await ServerApi.PostAsync(PlayerPath, json);
+                var context = new ServerRequest(_context?.AccessToken, _context?.CancellationToken ?? default, Revision);
+                ServerResponse response = await ServerApi.PostAsync(PlayerPath, json, context);
                 EnsureSuccess(response);
+                PlayerLoadResponse saved = JsonUtility.FromJson<PlayerLoadResponse>(response.Body);
+                saved.Validate(_email);
+                Revision = saved.Revision;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                // 검증 중에는 전송 시도가 아니라 서버가 확인한 저장값을 보여 준다.
+                Debug.Log("서버 저장 완료: HTTP " + response.StatusCode + ", 버전 " + Revision +
+                    ", " + JsonUtility.ToJson(saved.PlayerData));
+#endif
             }
         }
         catch (Exception exception)
@@ -108,12 +167,19 @@ public class PlayerDataRepository : ICurrencyRepository, IUpgradeRepository
     {
         if (!response.IsSuccess)
         {
-            throw new InvalidOperationException("서버 플레이어 데이터 요청에 실패했습니다. HTTP " + response.StatusCode);
+            throw new ServerRequestException(response);
         }
     }
 
-    private static void OnSaveFailed(Exception exception)
+    private void OnSaveFailed(Exception exception)
     {
+        if (exception is OperationCanceledException)
+        {
+            return;
+        }
+
+        CanSave = false;
+        OnSaveFailure?.Invoke(exception);
         Debug.LogError("플레이어 데이터 저장에 실패했습니다. 서버 연결을 확인한 뒤 다시 저장하세요. " + exception.Message);
     }
 }

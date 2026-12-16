@@ -713,6 +713,8 @@ MonoBehaviour:
   _passwordInputField: {fileID: 8756980514023781551}
   _messageText: {fileID: 8340057811527050898}
   _loginButton: {fileID: 2040743001750857726}
+  _loginButtonLabel: {fileID: 7296800672927611012}
+  _modeLink: {fileID: 2135510812156523297}
   _loginPanel: {fileID: 338362934053018903}
   _loadingPanel: {fileID: 2369267365005390134}
   _progressSlider: {fileID: 1964393160223976327}

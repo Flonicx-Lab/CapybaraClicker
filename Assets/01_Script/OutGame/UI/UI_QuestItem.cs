@@ -1,4 +1,4 @@
-using TMPro;
+﻿using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -106,7 +106,7 @@ public class UI_QuestItem : MonoBehaviour
         SpriteState spriteState = _claimButton.spriteState;
         spriteState.disabledSprite = isCompleted ? _completedButton : _inProgressButton;
         _claimButton.spriteState = spriteState;
-        _claimButton.interactable = state == RowState.Claimable;
+        _claimButton.interactable = state == RowState.Claimable && PlayerDataManager.Instance.IsAvailable;
 
         switch (state)
         {

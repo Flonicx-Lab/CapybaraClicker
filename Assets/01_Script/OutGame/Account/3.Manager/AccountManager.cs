@@ -1,64 +1,82 @@
-﻿// 인증 서비스로 가입과 로그인을 맡기고, 로그인한 계정의 이메일을 들고 있는 싱글톤 클래스.
-
+﻿using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 
+// 인증한 계정과 토큰을 보관하고 세션 변경을 알린다.
 public class AccountManager : SingletonBehaviour<AccountManager>
 {
-    // 가입과 로그인을 맡는 인증 서비스.
     private IAuthService _authService;
+    private int _authenticationVersion;
 
-    // 로그인한 계정의 이메일. 로그인 전에는 null이다.
+    public event Action OnSessionChanged;
+
     public string Email { get; private set; }
-
+    public string AccessToken { get; private set; }
     public bool IsSignedIn => Email != null;
 
     protected override void Awake()
     {
-        // 싱글톤 등록을 먼저 마친다.
         base.Awake();
+        if (Instance != this)
+        {
+            return;
+        }
 
         DontDestroyOnLoad(gameObject);
-
-        // 인증 서비스를 만든다.
         _authService = new ServerAuthService();
     }
 
-    public async UniTask<AuthResult> LogIn(Account account)
+    public UniTask<AuthResult> LogIn(Account account, CancellationToken cancellationToken = default)
     {
-        // 인증 서비스에 로그인을 맡긴다.
-        AuthResult result = await _authService.LogIn(account);
-
-        // 성공하면 그 계정의 이메일을 들고 있는다.
-        if (result.IsSuccess)
-        {
-            Email = account.Email;
-        }
-
-        // 결과를 그대로 돌려준다.
-        return result;
+        return AuthenticateAsync(account, false, cancellationToken);
     }
 
-    public async UniTask<AuthResult> Register(Account account)
+    public UniTask<AuthResult> Register(Account account, CancellationToken cancellationToken = default)
     {
-        // 인증 서비스에 가입을 맡긴다.
-        AuthResult result = await _authService.Register(account);
-
-        // 성공하면 그 계정의 이메일을 들고 있는다.
-        if (result.IsSuccess)
-        {
-            Email = account.Email;
-        }
-
-        // 결과를 그대로 돌려준다.
-        return result;
+        return AuthenticateAsync(account, true, cancellationToken);
     }
 
     public void LogOut()
     {
-        // 인증 서비스에 로그아웃을 맡긴다.
-        _authService.LogOut();
+        if (!string.IsNullOrEmpty(AccessToken))
+        {
+            ServerApi.PostAsync("/auth/logout", "{}", new ServerRequest(AccessToken, default)).Forget();
+        }
 
-        // 들고 있던 이메일을 비운다.
+        _authenticationVersion++;
+        _authService.LogOut();
         Email = null;
+        AccessToken = null;
+        OnSessionChanged?.Invoke();
+    }
+
+    private async UniTask<AuthResult> AuthenticateAsync(Account account, bool isRegister, CancellationToken cancellationToken)
+    {
+        LogOut();
+        int version = _authenticationVersion;
+        AuthResult result;
+        if (isRegister)
+        {
+            result = await _authService.Register(account, cancellationToken);
+        }
+        else
+        {
+            result = await _authService.LogIn(account, cancellationToken);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (version != _authenticationVersion)
+        {
+            throw new OperationCanceledException("다른 인증 요청이 시작되어 이전 응답을 폐기합니다.");
+        }
+
+        if (result.IsSuccess)
+        {
+            Email = account.Email;
+            AccessToken = result.AccessToken;
+            OnSessionChanged?.Invoke();
+        }
+
+        return result;
     }
 }
