@@ -77,6 +77,13 @@ public class PlayerData
         _questResetDate = resetDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
+    // 재화와 업그레이드는 서버가 확정한 값만 받는다. 퀘스트 같은 나머지 항목은 건드리지 않는다.
+    public void CopyEconomyFrom(PlayerData confirmed)
+    {
+        Array.Copy(confirmed._currencies, _currencies, _currencies.Length);
+        Array.Copy(confirmed._upgrades, _upgrades, _upgrades.Length);
+    }
+
     public void Validate()
     {
         if (_currencies == null || _currencies.Length != (int)CurrencyType.Count ||

@@ -1,3 +1,4 @@
+using Cysharp.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -85,8 +86,8 @@ public class UI_UpgradeItem : MonoBehaviour
 
     private void OnBuyButtonClicked()
     {
-        Debug.Log("구매버튼 클릭");
-
-        _purchaseUpgradeUseCase.Execute(_upgradeType);
+        _purchaseUpgradeUseCase.ExecuteAsync(_upgradeType).Forget();
+        // 요청을 보내자마자 대기 중 상태로 버튼을 비활성화한다.
+        Refresh();
     }
 }

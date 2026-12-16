@@ -39,6 +39,11 @@ public static class ServerApi
         }
 
         request.timeout = RequestTimeout;
+        if (!string.IsNullOrEmpty(context?.RequestId))
+        {
+            request.SetRequestHeader("X-Request-Id", context.RequestId);
+        }
+
         if (context?.ExpectedRevision != null)
         {
             request.SetRequestHeader("If-Match", context.ExpectedRevision.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));

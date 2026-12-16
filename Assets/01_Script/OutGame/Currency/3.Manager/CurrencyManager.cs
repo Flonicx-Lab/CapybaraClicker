@@ -10,13 +10,13 @@ public enum CurrencyType
     Count
 }
 
-// 골드와 젬 재화를 보관하고 변경을 알린다.
+// 서버가 확정한 재화 잔액에 아직 보내지 못한 수입을 더해 보여 주고 변경을 알린다.
 public class CurrencyManager : MonoBehaviour
 {
     private const string LoginSceneName = "LoginScene";
 
-    private readonly double[] _balances = new double[(int)CurrencyType.Count];
-    private ICurrencyRepository _repository;
+    private readonly double[] _confirmedBalances = new double[(int)CurrencyType.Count];
+    private EconomySync _sync;
 
     public static CurrencyManager Instance { get; private set; }
 
@@ -37,17 +37,43 @@ public class CurrencyManager : MonoBehaviour
         }
 
         Instance = this;
-        _repository = PlayerDataManager.Instance.CurrencyRepository;
-        LoadAll();
+        _sync = PlayerDataManager.Instance.Sync;
+        LoadAll(PlayerDataManager.Instance.CurrencyRepository);
+        _sync.OnConfirmed += OnEconomyConfirmed;
+        _sync.OnPendingChanged += NotifyAll;
+    }
+
+    private void OnDestroy()
+    {
+        if (_sync == null)
+        {
+            return;
+        }
+
+        _sync.OnConfirmed -= OnEconomyConfirmed;
+        _sync.OnPendingChanged -= NotifyAll;
     }
 
     public event Action<CurrencyType> OnCurrencyChanged;
 
     public double Get(CurrencyType type)
     {
-        return _balances[(int)type];
+        return _confirmedBalances[(int)type] + _sync.GetPending(type);
     }
 
+    // 클릭 수입은 화면에 바로 더하고, 서버에는 5초마다 묶어서 보낸다.
+    public void AddIncome(double amount)
+    {
+        if (amount <= 0)
+        {
+            return;
+        }
+
+        _sync.RecordIncome(amount);
+        OnCurrencyChanged?.Invoke(CurrencyType.Gold);
+    }
+
+    // 퀘스트, 출석, 룰렛 보상이 서버 판정으로 옮겨가기 전까지 쓰는 임시 지급이다.
     public void Add(CurrencyType type, double amount)
     {
         if (amount <= 0)
@@ -55,30 +81,34 @@ public class CurrencyManager : MonoBehaviour
             return;
         }
 
-        _balances[(int)type] += amount;
-        _repository.Save(new Currency(type, _balances[(int)type]));
+        _sync.RecordCredit(type, amount);
         OnCurrencyChanged?.Invoke(type);
     }
 
-    public bool TrySpend(CurrencyType type, double amount)
-    {
-        if (amount <= 0 || _balances[(int)type] < amount)
-        {
-            return false;
-        }
-
-        _balances[(int)type] -= amount;
-        _repository.Save(new Currency(type, _balances[(int)type]));
-        OnCurrencyChanged?.Invoke(type);
-        return true;
-    }
-
-    private void LoadAll()
+    private void LoadAll(ICurrencyRepository repository)
     {
         for (int i = 0; i < (int)CurrencyType.Count; i++)
         {
             var type = (CurrencyType)i;
-            _balances[i] = _repository.Load(type).Amount;
+            _confirmedBalances[i] = repository.Load(type).Amount;
+        }
+    }
+
+    private void OnEconomyConfirmed(PlayerData confirmed)
+    {
+        for (int i = 0; i < (int)CurrencyType.Count; i++)
+        {
+            _confirmedBalances[i] = confirmed.Get((CurrencyType)i).Amount;
+        }
+
+        NotifyAll();
+    }
+
+    private void NotifyAll()
+    {
+        for (int i = 0; i < (int)CurrencyType.Count; i++)
+        {
+            OnCurrencyChanged?.Invoke((CurrencyType)i);
         }
     }
 }

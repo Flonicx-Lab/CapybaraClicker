@@ -15,6 +15,7 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
     private readonly Stopwatch _serverClock = new();
     private AccountManager _accountManager;
     private PlayerDataRepository _repository;
+    private EconomySync _sync;
     private CancellationTokenSource _sessionCancellation;
     private CancellationTokenSource _loadCancellation;
     private UniTaskCompletionSource _loadCompletion;
@@ -30,6 +31,7 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
     public IQuestRepository QuestRepository => _repository;
     public IAttendanceRepository AttendanceRepository => _repository;
     public IRouletteRepository RouletteRepository => _repository;
+    public EconomySync Sync => _sync;
     public bool IsLoaded { get; private set; }
     public bool IsAvailable { get; private set; }
     public DateTime Today => _serverTime.Add(_serverClock.Elapsed).Date;
@@ -67,6 +69,7 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
             return;
         }
 
+        _sync?.Tick(Time.unscaledDeltaTime);
         _connectionTimer += Time.unscaledDeltaTime;
         if (_connectionTimer < ConnectionCheckInterval)
         {
@@ -97,9 +100,22 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
 
     private void OnApplicationPause(bool isPaused)
     {
+        if (isPaused && IsLoaded)
+        {
+            _sync?.Flush();
+        }
+
         if (!isPaused && IsLoaded)
         {
             RefreshAsync().Forget(OnRefreshFailed);
+        }
+    }
+
+    private void OnApplicationQuit()
+    {
+        if (IsLoaded)
+        {
+            _sync?.Flush();
         }
     }
 
@@ -164,6 +180,7 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
         var context = new ServerRequest(_accountManager.AccessToken, _sessionCancellation.Token);
         _repository = new PlayerDataRepository(context, _accountManager.Email);
         _repository.OnSaveFailure += OnRefreshFailed;
+        _sync = _accountManager.IsSignedIn ? new EconomySync(context, _accountManager.Email, _repository) : null;
         IsLoaded = false;
         IsAvailable = false;
         AttendanceTableVersion = null;

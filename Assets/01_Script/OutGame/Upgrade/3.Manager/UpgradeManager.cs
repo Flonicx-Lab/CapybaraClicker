@@ -12,6 +12,7 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 
     private readonly Dictionary<UpgradeType, Upgrade> _upgradesByType = new();
     private IUpgradeRepository _repository;
+    private EconomySync _sync;
 
     public double ClickPower => CalculatePower(UpgradeType.ClickFlat, UpgradeType.ClickPercent);
     public double AutoPower => CalculatePower(UpgradeType.AutoFlat, UpgradeType.AutoPercent);
@@ -35,6 +36,9 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
         _repository = PlayerDataManager.Instance.UpgradeRepository;
         InitializeUpgrades();
         PlayerDataManager.Instance.OnAvailabilityChanged += OnAvailabilityChanged;
+        _sync = PlayerDataManager.Instance.Sync;
+        _sync.OnConfirmed += OnEconomyConfirmed;
+        _sync.OnPendingChanged += OnAvailabilityChanged;
     }
 
     private void OnDestroy()
@@ -43,6 +47,12 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
         {
             PlayerDataManager.Instance.OnAvailabilityChanged -= OnAvailabilityChanged;
         }
+
+        if (_sync != null)
+        {
+            _sync.OnConfirmed -= OnEconomyConfirmed;
+            _sync.OnPendingChanged -= OnAvailabilityChanged;
+        }
     }
 
     public event Action<IReadOnlyUpgrade> OnUpgradeChanged;
@@ -50,19 +60,6 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
     public IReadOnlyUpgrade Get(UpgradeType type)
     {
         return GetEntity(type);
-    }
-
-    public bool TryLevelUp(UpgradeType type)
-    {
-        Upgrade upgrade = GetEntity(type);
-        if (!upgrade.TryLevelUp())
-        {
-            return false;
-        }
-
-        _repository.Save(upgrade);
-        OnUpgradeChanged?.Invoke(upgrade);
-        return true;
     }
 
     private Upgrade GetEntity(UpgradeType type)
@@ -81,6 +78,22 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
         {
             OnUpgradeChanged?.Invoke(upgrade);
         }
+    }
+
+    // 서버가 확정한 레벨로 엔티티를 바꾼다. 레벨 계산은 서버가 하므로 클라이언트는 올리지 않는다.
+    private void OnEconomyConfirmed(PlayerData confirmed)
+    {
+        foreach (UpgradeType type in Enum.GetValues(typeof(UpgradeType)))
+        {
+            Upgrade current = GetEntity(type);
+            int level = Math.Clamp(confirmed.Get(type), 0, current.Spec.MaxLevel);
+            if (level != current.Level)
+            {
+                _upgradesByType[type] = new Upgrade(current.Spec, level);
+            }
+        }
+
+        OnAvailabilityChanged();
     }
 
     private double CalculatePower(UpgradeType flatType, UpgradeType percentType)

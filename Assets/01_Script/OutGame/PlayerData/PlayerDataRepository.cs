@@ -90,6 +90,11 @@ public class PlayerDataRepository : ICurrencyRepository, IUpgradeRepository, IQu
         LastLoad = response;
     }
 
+    public void ApplyEconomy(PlayerData confirmed)
+    {
+        _playerData.CopyEconomyFrom(confirmed);
+    }
+
     public async UniTask<PlayerLoadResponse> ReadAsync(CancellationToken cancellationToken)
     {
         var context = new ServerRequest(_context?.AccessToken, cancellationToken);

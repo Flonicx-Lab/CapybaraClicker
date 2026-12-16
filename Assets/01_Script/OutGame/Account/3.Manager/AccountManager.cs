@@ -72,6 +72,12 @@ public class AccountManager : SingletonBehaviour<AccountManager>
 
         if (result.IsSuccess)
         {
+            if (isRegister)
+            {
+                // 새 계정에 서버 초기화 전 옛 수입이 들어가지 않도록 같은 이메일의 미전송 기록을 버린다.
+                new PendingRequestRepository(account.Email).Clear();
+            }
+
             Email = account.Email;
             AccessToken = result.AccessToken;
             OnSessionChanged?.Invoke();
