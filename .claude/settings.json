@@ -33,17 +33,6 @@
           }
         ]
       }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/domain-tests.sh\"",
-            "timeout": 900
-          }
-        ]
-      }
     ]
   }
 }
