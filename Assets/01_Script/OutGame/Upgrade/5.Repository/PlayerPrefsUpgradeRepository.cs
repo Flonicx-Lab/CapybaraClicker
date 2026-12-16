@@ -12,9 +12,9 @@ public class PlayerPrefsUpgradeRepository : IUpgradeRepository
         _keys = CreateKeys(email);
     }
 
-    public void Save(UpgradeType type, int level)
+    public void Save(Upgrade upgrade)
     {
-        PlayerPrefs.SetInt(_keys[(int)type], level);
+        PlayerPrefs.SetInt(_keys[(int)upgrade.Type], upgrade.Level);
     }
 
     public int Load(UpgradeType type)

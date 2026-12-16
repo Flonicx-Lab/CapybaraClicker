@@ -12,21 +12,21 @@ public class PlayerPrefsRepository : ICurrencyRepository
         _keys = CreateKeys(email);
     }
 
-    public void Save(CurrencyType type, double balance)
+    public void Save(Currency balance)
     {
         // 클릭마다 디스크 동기 쓰기를 피하기 위해 메모리 반영만 수행하고 종료 시 Unity 자동 저장에 맡긴다.
-        PlayerPrefs.SetString(_keys[(int)type], balance.ToString("R", CultureInfo.InvariantCulture));
+        PlayerPrefs.SetString(_keys[(int)balance.Type], balance.Amount.ToString("R", CultureInfo.InvariantCulture));
     }
 
-    public double Load(CurrencyType type)
+    public Currency Load(CurrencyType type)
     {
         string saved = PlayerPrefs.GetString(_keys[(int)type], string.Empty);
         if (double.TryParse(saved, NumberStyles.Float, CultureInfo.InvariantCulture, out double balance))
         {
-            return balance;
+            return new Currency(type, balance);
         }
 
-        return 0d;
+        return new Currency(type, 0d);
     }
 
     private static string[] CreateKeys(string email)

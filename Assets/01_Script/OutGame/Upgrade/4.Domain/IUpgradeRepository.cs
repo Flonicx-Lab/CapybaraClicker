@@ -1,5 +1,5 @@
 public interface IUpgradeRepository
 {
-    void Save(UpgradeType type, int level);
+    void Save(Upgrade upgrade);
     int Load(UpgradeType type);
 }

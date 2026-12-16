@@ -18,8 +18,6 @@ public class CurrencyManager : MonoBehaviour
     private readonly double[] _balances = new double[(int)CurrencyType.Count];
     private ICurrencyRepository _repository;
 
-    public event Action<CurrencyType> OnCurrencyChanged;
-
     public static CurrencyManager Instance { get; private set; }
 
     private void Awake()
@@ -39,9 +37,11 @@ public class CurrencyManager : MonoBehaviour
         }
 
         Instance = this;
-        _repository = new PlayerPrefsRepository(AccountManager.Instance.Email);
+        _repository = PlayerDataManager.Instance.CurrencyRepository;
         LoadAll();
     }
+
+    public event Action<CurrencyType> OnCurrencyChanged;
 
     public double Get(CurrencyType type)
     {
@@ -56,7 +56,7 @@ public class CurrencyManager : MonoBehaviour
         }
 
         _balances[(int)type] += amount;
-        _repository.Save(type, _balances[(int)type]);
+        _repository.Save(new Currency(type, _balances[(int)type]));
         OnCurrencyChanged?.Invoke(type);
     }
 
@@ -68,7 +68,7 @@ public class CurrencyManager : MonoBehaviour
         }
 
         _balances[(int)type] -= amount;
-        _repository.Save(type, _balances[(int)type]);
+        _repository.Save(new Currency(type, _balances[(int)type]));
         OnCurrencyChanged?.Invoke(type);
         return true;
     }
@@ -78,7 +78,7 @@ public class CurrencyManager : MonoBehaviour
         for (int i = 0; i < (int)CurrencyType.Count; i++)
         {
             var type = (CurrencyType)i;
-            _balances[i] = _repository.Load(type);
+            _balances[i] = _repository.Load(type).Amount;
         }
     }
 }

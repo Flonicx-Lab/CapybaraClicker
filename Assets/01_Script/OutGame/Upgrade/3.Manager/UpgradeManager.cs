@@ -13,6 +13,9 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
     private readonly Dictionary<UpgradeType, Upgrade> _upgradesByType = new();
     private IUpgradeRepository _repository;
 
+    public double ClickPower => CalculatePower(UpgradeType.ClickFlat, UpgradeType.ClickPercent);
+    public double AutoPower => CalculatePower(UpgradeType.AutoFlat, UpgradeType.AutoPercent);
+
     protected override void Awake()
     {
         base.Awake();
@@ -29,14 +32,11 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
             return;
         }
 
-        _repository = new PlayerPrefsUpgradeRepository(AccountManager.Instance.Email);
+        _repository = PlayerDataManager.Instance.UpgradeRepository;
         InitializeUpgrades();
     }
 
     public event Action<IReadOnlyUpgrade> OnUpgradeChanged;
-
-    public double ClickPower => CalculatePower(UpgradeType.ClickFlat, UpgradeType.ClickPercent);
-    public double AutoPower => CalculatePower(UpgradeType.AutoFlat, UpgradeType.AutoPercent);
 
     public IReadOnlyUpgrade Get(UpgradeType type)
     {
@@ -51,7 +51,7 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
             return false;
         }
 
-        _repository.Save(type, upgrade.Level);
+        _repository.Save(upgrade);
         OnUpgradeChanged?.Invoke(upgrade);
         return true;
     }

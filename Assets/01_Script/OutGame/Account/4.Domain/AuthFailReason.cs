@@ -9,5 +9,8 @@ public enum AuthFailReason
     AccountNotFound,
 
     // 비밀번호가 맞지 않는다.
-    WrongPassword
+    WrongPassword,
+
+    // 서버에 닿지 못했거나 서버가 예상 밖의 응답을 돌려줬다.
+    ServerError
 }

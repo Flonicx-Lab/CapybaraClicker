@@ -1,5 +1,5 @@
 ﻿public interface ICurrencyRepository
 {
-    void Save(CurrencyType type, double balance);
-    double Load(CurrencyType type);
+    void Save(Currency balance);
+    Currency Load(CurrencyType type);
 }
