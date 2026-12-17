@@ -8,11 +8,8 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 {
     private const string LoginSceneName = "LoginScene";
 
-    [SerializeField] private UpgradeSpecTableSO _specTable;
-
     private readonly Dictionary<UpgradeType, Upgrade> _upgradesByType = new();
-    private IUpgradeRepository _repository;
-    private EconomySync _sync;
+    private RequestQueue _queue;
 
     public double ClickPower => CalculatePower(UpgradeType.ClickFlat, UpgradeType.ClickPercent);
     public double AutoPower => CalculatePower(UpgradeType.AutoFlat, UpgradeType.AutoPercent);
@@ -33,12 +30,11 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
             return;
         }
 
-        _repository = PlayerDataManager.Instance.UpgradeRepository;
         InitializeUpgrades();
         PlayerDataManager.Instance.OnAvailabilityChanged += OnAvailabilityChanged;
-        _sync = PlayerDataManager.Instance.Sync;
-        _sync.OnConfirmed += OnEconomyConfirmed;
-        _sync.OnPendingChanged += OnAvailabilityChanged;
+        PlayerDataManager.Instance.OnPlayerDataChanged += OnPlayerDataChanged;
+        _queue = PlayerDataManager.Instance.Queue;
+        _queue.OnQueueChanged += OnAvailabilityChanged;
     }
 
     private void OnDestroy()
@@ -46,12 +42,12 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
         if (PlayerDataManager.Instance != null)
         {
             PlayerDataManager.Instance.OnAvailabilityChanged -= OnAvailabilityChanged;
+            PlayerDataManager.Instance.OnPlayerDataChanged -= OnPlayerDataChanged;
         }
 
-        if (_sync != null)
+        if (_queue != null)
         {
-            _sync.OnConfirmed -= OnEconomyConfirmed;
-            _sync.OnPendingChanged -= OnAvailabilityChanged;
+            _queue.OnQueueChanged -= OnAvailabilityChanged;
         }
     }
 
@@ -80,19 +76,9 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
         }
     }
 
-    // 서버가 확정한 레벨로 엔티티를 바꾼다. 레벨 계산은 서버가 하므로 클라이언트는 올리지 않는다.
-    private void OnEconomyConfirmed(PlayerData confirmed)
+    private void OnPlayerDataChanged()
     {
-        foreach (UpgradeType type in Enum.GetValues(typeof(UpgradeType)))
-        {
-            Upgrade current = GetEntity(type);
-            int level = Math.Clamp(confirmed.Get(type), 0, current.Spec.MaxLevel);
-            if (level != current.Level)
-            {
-                _upgradesByType[type] = new Upgrade(current.Spec, level);
-            }
-        }
-
+        InitializeUpgrades();
         OnAvailabilityChanged();
     }
 
@@ -106,16 +92,11 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 
     private void InitializeUpgrades()
     {
-        if (_specTable == null)
-        {
-            throw new InvalidOperationException("UpgradeSpecTableSO가 연결되지 않았습니다.");
-        }
-
         _upgradesByType.Clear();
 
-        foreach (UpgradeSpec spec in _specTable.Specs)
+        foreach (UpgradeSpec spec in PlayerDataManager.Instance.Tables.Upgrade.Specs)
         {
-            int savedLevel = Math.Clamp(_repository.Load(spec.Type), 0, spec.MaxLevel);
+            int savedLevel = Math.Clamp(PlayerDataManager.Instance.Data.Get(spec.Type), 0, spec.MaxLevel);
             var upgrade = new Upgrade(spec, savedLevel);
             if (!_upgradesByType.TryAdd(upgrade.Type, upgrade))
             {

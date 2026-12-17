@@ -1,21 +1,20 @@
-// 출석 수령을 확정하고 재화를 지급한 뒤 수령 기록을 저장한다.
+using Cysharp.Threading.Tasks;
+
+// 오늘 출석 보상 수령을 서버에 요청한다.
 public class ClaimAttendanceUseCase
 {
     public bool CanExecute()
     {
-        return AttendanceManager.Instance.CanClaim && CurrencyManager.Instance != null;
+        return AttendanceManager.Instance.CanClaim;
     }
 
-    public bool Execute()
+    public async UniTask<bool> ExecuteAsync()
     {
-        if (!CanExecute() || !AttendanceManager.Instance.TryClaim(out Currency reward))
+        if (!CanExecute())
         {
             return false;
         }
 
-        // 재화 변경 이벤트가 다시 수령을 요청해도 위에서 날짜를 먼저 확정했으므로 중복 지급되지 않는다.
-        CurrencyManager.Instance.Add(reward.Type, reward.Amount);
-        AttendanceManager.Instance.SaveClaim();
-        return true;
+        return await PlayerDataManager.Instance.Queue.SendCommandAsync("/player/attendance", "{}") != null;
     }
 }

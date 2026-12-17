@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 서버에 아직 보내지 못한 요청을 계정(이메일)마다 PlayerPrefs에 보관하고 다시 불러온다.
-public class PendingRequestRepository
+public class PendingRequestRepository : IPendingRequestRepository
 {
     private readonly string _key;
 

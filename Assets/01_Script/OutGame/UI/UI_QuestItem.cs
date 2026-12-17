@@ -1,4 +1,5 @@
-﻿using TMPro;
+﻿using Cysharp.Threading.Tasks;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -79,7 +80,7 @@ public class UI_QuestItem : MonoBehaviour
 
     private void OnClaimButtonClicked()
     {
-        _claimQuestUseCase.Execute(_questType);
+        _claimQuestUseCase.ExecuteAsync(_questType).Forget();
     }
 
     private void Refresh()
@@ -135,6 +136,6 @@ public class UI_QuestItem : MonoBehaviour
             return RowState.Completed;
         }
 
-        return quest.CanClaim ? RowState.Claimable : RowState.InProgress;
+        return QuestManager.Instance.CanClaim(quest.Type) ? RowState.Claimable : RowState.InProgress;
     }
 }

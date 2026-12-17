@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 퀘스트 줄별 단계 목표와 보상을 보관하는 스크립터블 오브젝트다.
-[CreateAssetMenu(menuName = "Quest/Quest Table", fileName = "SO_QuestTable")]
 public class QuestTableSO : ScriptableObject
 {
     public const int QuestCount = 3;

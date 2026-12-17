@@ -1,18 +1,17 @@
 ﻿using System;
 using UnityEngine;
 
-// 룰렛 보상 표를 검사하고 보관하며, 하루 사용 횟수를 저장하고 변경을 알린다.
+// 서버 표의 룰렛 보상과 확정된 하루 사용 횟수를 알려 주고 변경을 알린다.
 public class RouletteManager : SingletonBehaviour<RouletteManager>
 {
-    [SerializeField] private RouletteRewardTableSO _rewardTable;
-
     private Roulette _roulette;
-    private IRouletteRepository _repository;
+    private RequestQueue _queue;
     private DayChangeDetector _dayChangeDetector;
 
     public event Action OnRouletteChanged;
 
-    public RouletteRewardTableSO RewardTable => _rewardTable;
+    public RouletteRewardTableSO RewardTable => PlayerDataManager.Instance.Tables.Roulette;
+    public bool CanSpin => !_queue.IsCommandPending && GetRemaining() > 0;
 
     protected override void Awake()
     {
@@ -22,23 +21,18 @@ public class RouletteManager : SingletonBehaviour<RouletteManager>
             return;
         }
 
-        if (_rewardTable == null)
-        {
-            throw new InvalidOperationException("보상 표가 연결되지 않았습니다. 인스펙터에서 RouletteRewardTableSO를 연결하세요.");
-        }
-
-        _rewardTable.Validate();
-
         // 로그인 가드는 다른 매니저가 LoginScene으로 돌려보내므로 여기서는 저장소만 만들지 않는다.
         if (AccountManager.Instance == null || !AccountManager.Instance.IsSignedIn)
         {
             return;
         }
 
-        _repository = PlayerDataManager.Instance.RouletteRepository;
-        _roulette = _repository.Load();
+        _queue = PlayerDataManager.Instance.Queue;
+        _roulette = PlayerDataManager.Instance.Data.GetRoulette();
         _dayChangeDetector = new DayChangeDetector(PlayerDataManager.Instance.Today);
         PlayerDataManager.Instance.OnAvailabilityChanged += OnAvailabilityChanged;
+        PlayerDataManager.Instance.OnPlayerDataChanged += OnPlayerDataChanged;
+        _queue.OnQueueChanged += OnAvailabilityChanged;
     }
 
     private void Update()
@@ -59,6 +53,12 @@ public class RouletteManager : SingletonBehaviour<RouletteManager>
         if (PlayerDataManager.Instance != null)
         {
             PlayerDataManager.Instance.OnAvailabilityChanged -= OnAvailabilityChanged;
+            PlayerDataManager.Instance.OnPlayerDataChanged -= OnPlayerDataChanged;
+        }
+
+        if (_queue != null)
+        {
+            _queue.OnQueueChanged -= OnAvailabilityChanged;
         }
     }
 
@@ -72,21 +72,10 @@ public class RouletteManager : SingletonBehaviour<RouletteManager>
         return _roulette.GetRemaining(PlayerDataManager.Instance.Today);
     }
 
-    public bool TryUse()
+    private void OnPlayerDataChanged()
     {
-        if (!PlayerDataManager.Instance.IsAvailable)
-        {
-            return false;
-        }
-
-        if (!_roulette.TryUse(PlayerDataManager.Instance.Today))
-        {
-            return false;
-        }
-
-        _repository.Save(_roulette);
+        _roulette = PlayerDataManager.Instance.Data.GetRoulette();
         OnRouletteChanged?.Invoke();
-        return true;
     }
 
     private void OnAvailabilityChanged()

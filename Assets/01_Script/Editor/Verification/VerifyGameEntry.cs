@@ -51,11 +51,6 @@ public static class VerifyGameEntry
         return result;
     }
 
-    public static IEnumerator SavePlayerData()
-    {
-        return PlayerDataManager.Instance.SaveAsync().ToCoroutine();
-    }
-
     // 모든 저장 키에 계정 이메일이 들어가므로, 그 글자가 든 키를 지우면 계정의 흔적이 모두 사라진다.
     public static int DeleteVerifyData(string marker = VerifyEmailDomain)
     {

@@ -72,7 +72,7 @@ public class UI_RoulettePopup : MonoBehaviour
         }
     }
 
-    private void OnSpinButtonClicked()
+    private async void OnSpinButtonClicked()
     {
         if (_isSpinning || !_spinRouletteUseCase.CanExecute())
         {
@@ -80,12 +80,27 @@ public class UI_RoulettePopup : MonoBehaviour
         }
 
         _isSpinning = true;
+        _endAngle = _wheel.localEulerAngles.z;
         _spinButton.interactable = false;
-        // 지급하면 바로 OnCurrencyChanged가 나가므로 지급 전에 멈춘다.
-        _currencyDisplay.HoldDisplay(RewardType);
-        int slot = _spinRouletteUseCase.Execute();
-        RefreshRemainingText();
         _messageText.text = SpinningMessage;
+        // 응답을 받으면 바로 OnCurrencyChanged가 나가므로 요청 전에 멈춘다.
+        _currencyDisplay.HoldDisplay(RewardType);
+        int slot = await _spinRouletteUseCase.ExecuteAsync();
+
+        // 응답을 기다리는 동안 창이 닫혔으면 OnDisable이 이미 정리했다.
+        if (this == null || !_isSpinning)
+        {
+            return;
+        }
+
+        if (slot < 0)
+        {
+            FinishSpin();
+            RefreshIdleState();
+            return;
+        }
+
+        RefreshRemainingText();
         StartCoroutine(SpinRoutine(slot));
     }
 

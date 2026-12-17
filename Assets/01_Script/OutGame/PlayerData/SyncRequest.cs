@@ -2,60 +2,40 @@ using System;
 using System.Globalization;
 using UnityEngine;
 
-// 서버에 보낼 수입, 구매, 지급 요청 하나를 요청 ID와 함께 담아 디스크에 보관할 수 있게 한다.
+// 서버에 보낼 요청 하나를 요청 ID와 함께 담아 디스크에 보관할 수 있게 한다.
 [Serializable]
 public class SyncRequest
 {
     private const string IncomePath = "/player/income";
-    private const string PurchasePath = "/player/purchase";
-    private const string CreditPath = "/player/credit";
 
     [SerializeField] private string _id;
     [SerializeField] private string _path;
     [SerializeField] private string _body;
-    [SerializeField] private int _currencyType;
-    [SerializeField] private double _amount;
-    [SerializeField] private bool _isPurchase;
+    [SerializeField] private double _gold; // 서버에 아직 반영되지 않아 화면에만 더해 둔 골드
+    [SerializeField] private double _clicks; // 서버에 아직 반영되지 않은 수동 클릭 수
+    [SerializeField] private bool _isCommand;
 
     public string Id => _id;
     public string Path => _path;
     public string Body => _body;
-    public bool IsPurchase => _isPurchase;
+    public double Gold => _gold;
+    public double Clicks => _clicks;
+    public bool IsCommand => _isCommand;
 
-    public static SyncRequest CreateIncome(double amount)
+    public static SyncRequest CreateIncome(double gold, int clicks)
     {
-        string body = "{\"_gold\":" + amount.ToString("R", CultureInfo.InvariantCulture) + "}";
-        return Create(IncomePath, body, CurrencyType.Gold, amount, false);
+        string body = "{\"_gold\":" + gold.ToString("R", CultureInfo.InvariantCulture) + ",\"_clicks\":" + clicks + "}";
+        return new SyncRequest { _id = CreateId(), _path = IncomePath, _body = body, _gold = gold, _clicks = clicks };
     }
 
-    public static SyncRequest CreatePurchase(UpgradeType type)
+    // 구매와 수령처럼 서버 응답을 받아야 화면이 바뀌는 요청이다.
+    public static SyncRequest CreateCommand(string path, string body)
     {
-        string body = "{\"_type\":" + (int)type + "}";
-        return Create(PurchasePath, body, CurrencyType.Gold, 0d, true);
+        return new SyncRequest { _id = CreateId(), _path = path, _body = body, _isCommand = true };
     }
 
-    public static SyncRequest CreateCredit(CurrencyType type, double amount)
+    private static string CreateId()
     {
-        string body = "{\"_type\":" + (int)type + ",\"_amount\":" + amount.ToString("R", CultureInfo.InvariantCulture) + "}";
-        return Create(CreditPath, body, type, amount, false);
-    }
-
-    // 서버에 아직 반영되지 않아 화면 잔액에만 더해 두는 금액이다.
-    public double GetPendingAmount(CurrencyType type)
-    {
-        return _currencyType == (int)type ? _amount : 0d;
-    }
-
-    private static SyncRequest Create(string path, string body, CurrencyType type, double amount, bool isPurchase)
-    {
-        return new SyncRequest
-        {
-            _id = Guid.NewGuid().ToString("N"),
-            _path = path,
-            _body = body,
-            _currencyType = (int)type,
-            _amount = amount,
-            _isPurchase = isPurchase,
-        };
+        return Guid.NewGuid().ToString("N");
     }
 }

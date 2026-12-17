@@ -15,11 +15,13 @@ public class PlayerLoadResponse
     [SerializeField] private string _attendanceTableVersion;
     [SerializeField] private long _revision;
     [SerializeField] private PlayerData _playerData;
+    [SerializeField] private int _rouletteSlot; // 룰렛 응답에만 온다
 
     public DateTimeOffset ServerTime => DateTimeOffset.Parse(_serverTime, CultureInfo.InvariantCulture).Add(_age.Elapsed);
     public string AttendanceTableVersion => _attendanceTableVersion;
     public long Revision => _revision;
     public PlayerData PlayerData => _playerData;
+    public int RouletteSlot => _rouletteSlot;
 
     public void Validate(string email)
     {

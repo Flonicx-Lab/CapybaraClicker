@@ -6,7 +6,6 @@ public class FeverManager : SingletonBehaviour<FeverManager>
 {
     [SerializeField] private int _requiredClickCount = 100;
     [SerializeField] private float _duration = 10f; // 초
-    [SerializeField] private double _activeMultiplier = 2d;
 
     private Fever _fever;
 
@@ -22,7 +21,9 @@ public class FeverManager : SingletonBehaviour<FeverManager>
             return;
         }
 
-        _fever = new Fever(_requiredClickCount, _duration, _activeMultiplier);
+        // 로그인 없이 연 씬은 다른 매니저가 LoginScene으로 돌려보내므로 배율 없이 만든다.
+        GameTables tables = PlayerDataManager.Instance == null ? null : PlayerDataManager.Instance.Tables;
+        _fever = new Fever(_requiredClickCount, _duration, tables == null ? 1d : tables.FeverMultiplier);
     }
 
     private void Update()

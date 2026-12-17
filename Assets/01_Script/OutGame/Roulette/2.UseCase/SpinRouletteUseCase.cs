@@ -1,29 +1,25 @@
-using System;
-using UnityEngine;
+using Cysharp.Threading.Tasks;
 
-// 룰렛 횟수를 차감하고 당첨 칸을 정해 그 칸의 젬을 지급한다.
+// 룰렛 돌리기를 서버에 요청하고 서버가 뽑은 칸을 돌려준다.
 public class SpinRouletteUseCase
 {
+    private const int FailedSlot = -1;
+
     public bool CanExecute()
     {
-        return RouletteManager.Instance.GetRemaining() > 0;
+        return RouletteManager.Instance.CanSpin;
     }
 
-    public int Execute()
+    // 요청하지 못했거나 서버가 거절하면 -1을 돌려준다.
+    public async UniTask<int> ExecuteAsync()
     {
-        if (!RouletteManager.Instance.TryUse())
+        if (!CanExecute())
         {
-            throw new InvalidOperationException("오늘 남은 룰렛 횟수가 없습니다.");
+            return FailedSlot;
         }
 
-        RouletteRewardTableSO table = RouletteManager.Instance.RewardTable;
-
-        // 정수 버전만 최댓값을 포함하지 않아 RouletteDrawer.Draw의 범위와 맞다.
-        int roll = UnityEngine.Random.Range(0, table.TotalWeight);
-        int slot = RouletteDrawer.Draw(table.Specs, roll);
-
-        Currency reward = table.Specs[slot].Reward;
-        CurrencyManager.Instance.Add(reward.Type, reward.Amount);
-        return slot;
+        PlayerLoadResponse response =
+            await PlayerDataManager.Instance.Queue.SendCommandAsync("/player/roulette", "{}");
+        return response == null ? FailedSlot : response.RouletteSlot;
     }
 }

@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// 재화의 종류를 구분한다.
 public enum CurrencyType
 {
     Gold,
@@ -16,7 +17,7 @@ public class CurrencyManager : MonoBehaviour
     private const string LoginSceneName = "LoginScene";
 
     private readonly double[] _confirmedBalances = new double[(int)CurrencyType.Count];
-    private EconomySync _sync;
+    private RequestQueue _queue;
 
     public static CurrencyManager Instance { get; private set; }
 
@@ -37,70 +38,57 @@ public class CurrencyManager : MonoBehaviour
         }
 
         Instance = this;
-        _sync = PlayerDataManager.Instance.Sync;
-        LoadAll(PlayerDataManager.Instance.CurrencyRepository);
-        _sync.OnConfirmed += OnEconomyConfirmed;
-        _sync.OnPendingChanged += NotifyAll;
+        _queue = PlayerDataManager.Instance.Queue;
+        LoadAll();
+        PlayerDataManager.Instance.OnPlayerDataChanged += OnPlayerDataChanged;
+        _queue.OnQueueChanged += NotifyAll;
     }
 
     private void OnDestroy()
     {
-        if (_sync == null)
+        if (_queue == null)
         {
             return;
         }
 
-        _sync.OnConfirmed -= OnEconomyConfirmed;
-        _sync.OnPendingChanged -= NotifyAll;
+        _queue.OnQueueChanged -= NotifyAll;
+        if (PlayerDataManager.Instance != null)
+        {
+            PlayerDataManager.Instance.OnPlayerDataChanged -= OnPlayerDataChanged;
+        }
     }
 
     public event Action<CurrencyType> OnCurrencyChanged;
 
     public double Get(CurrencyType type)
     {
-        return _confirmedBalances[(int)type] + _sync.GetPending(type);
+        double pending = type == CurrencyType.Gold ? _queue.PendingGold : 0d;
+        return _confirmedBalances[(int)type] + pending;
     }
 
     // 클릭 수입은 화면에 바로 더하고, 서버에는 5초마다 묶어서 보낸다.
-    public void AddIncome(double amount)
+    public void AddIncome(double amount, bool isManualClick)
     {
         if (amount <= 0)
         {
             return;
         }
 
-        _sync.RecordIncome(amount);
+        _queue.RecordIncome(amount, isManualClick);
         OnCurrencyChanged?.Invoke(CurrencyType.Gold);
     }
 
-    // 퀘스트, 출석, 룰렛 보상이 서버 판정으로 옮겨가기 전까지 쓰는 임시 지급이다.
-    public void Add(CurrencyType type, double amount)
-    {
-        if (amount <= 0)
-        {
-            return;
-        }
-
-        _sync.RecordCredit(type, amount);
-        OnCurrencyChanged?.Invoke(type);
-    }
-
-    private void LoadAll(ICurrencyRepository repository)
+    private void LoadAll()
     {
         for (int i = 0; i < (int)CurrencyType.Count; i++)
         {
-            var type = (CurrencyType)i;
-            _confirmedBalances[i] = repository.Load(type).Amount;
+            _confirmedBalances[i] = PlayerDataManager.Instance.Data.Get((CurrencyType)i).Amount;
         }
     }
 
-    private void OnEconomyConfirmed(PlayerData confirmed)
+    private void OnPlayerDataChanged()
     {
-        for (int i = 0; i < (int)CurrencyType.Count; i++)
-        {
-            _confirmedBalances[i] = confirmed.Get((CurrencyType)i).Amount;
-        }
-
+        LoadAll();
         NotifyAll();
     }
 

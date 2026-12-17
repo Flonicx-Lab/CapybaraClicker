@@ -2,37 +2,26 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 퀘스트 표를 검사하고 줄별 진행 상태와 초기화 날짜를 보관·저장하며 변경과 날짜 경과를 알린다.
+// 서버 표와 확정 기록으로 줄별 진행 상태를 보여 주고 변경과 날짜 경과를 알린다.
 public class QuestManager : SingletonBehaviour<QuestManager>
 {
-    private const float ProgressSaveDelay = 5f; // 클릭마다 저장하지 않고 모아서 저장하는 최대 지연
-
-    [SerializeField] private QuestTableSO _questTable;
-
     private readonly Dictionary<QuestType, Quest> _questsByType = new();
-    private IQuestRepository _repository;
+    private RequestQueue _queue;
     private QuestDailyReset _dailyReset;
-    private bool _hasUnsavedProgress;
-    private float _unsavedTimer;
 
     public event Action OnQuestChanged;
     public event Action OnDayOver;
 
     public bool IsDayOver => _dailyReset != null && PlayerDataManager.Instance.IsAvailable &&
-        _dailyReset.IsNewDay(PlayerDataManager.Instance.Today);
+        !_queue.IsCommandPending && _dailyReset.IsNewDay(PlayerDataManager.Instance.Today);
 
     public bool HasClaimable
     {
         get
         {
-            if (!PlayerDataManager.Instance.IsAvailable)
+            foreach (QuestType type in _questsByType.Keys)
             {
-                return false;
-            }
-
-            foreach (Quest quest in _questsByType.Values)
-            {
-                if (quest.CanClaim)
+                if (CanClaim(type))
                 {
                     return true;
                 }
@@ -50,59 +39,25 @@ public class QuestManager : SingletonBehaviour<QuestManager>
             return;
         }
 
-        if (_questTable == null)
-        {
-            throw new InvalidOperationException("퀘스트 표가 연결되지 않았습니다. 인스펙터에서 QuestTableSO를 연결하세요.");
-        }
-
-        _questTable.Validate();
-
         // 로그인 가드는 다른 매니저가 LoginScene으로 돌려보내므로 여기서는 저장소만 만들지 않는다.
         if (AccountManager.Instance == null || !AccountManager.Instance.IsSignedIn)
         {
             return;
         }
 
-        _repository = PlayerDataManager.Instance.QuestRepository;
-        foreach (QuestSpec spec in _questTable.Quests)
-        {
-            _questsByType.Add(spec.Type, _repository.Load(spec));
-        }
-
-        _dailyReset = new QuestDailyReset(_repository.LoadResetDate());
+        _queue = PlayerDataManager.Instance.Queue;
+        LoadQuests();
         PlayerDataManager.Instance.OnAvailabilityChanged += OnAvailabilityChanged;
+        PlayerDataManager.Instance.OnPlayerDataChanged += OnPlayerDataChanged;
+        _queue.OnQueueChanged += OnAvailabilityChanged;
     }
 
     private void Update()
     {
-        if (_dailyReset == null)
-        {
-            return;
-        }
-
-        // 하루를 닫으면 보상을 지급해야 해서 매니저는 알리기만 하고 닫기는 UseCase가 한다.
+        // 초기화 요청은 UseCase가 보내므로 매니저는 알리기만 한다.
         if (IsDayOver)
         {
             OnDayOver?.Invoke();
-        }
-
-        if (!_hasUnsavedProgress)
-        {
-            return;
-        }
-
-        _unsavedTimer += Time.unscaledDeltaTime;
-        if (_unsavedTimer >= ProgressSaveDelay)
-        {
-            SaveUnsavedProgress();
-        }
-    }
-
-    private void OnApplicationPause(bool isPaused)
-    {
-        if (isPaused)
-        {
-            SaveUnsavedProgress();
         }
     }
 
@@ -111,9 +66,13 @@ public class QuestManager : SingletonBehaviour<QuestManager>
         if (PlayerDataManager.Instance != null)
         {
             PlayerDataManager.Instance.OnAvailabilityChanged -= OnAvailabilityChanged;
+            PlayerDataManager.Instance.OnPlayerDataChanged -= OnPlayerDataChanged;
         }
 
-        SaveUnsavedProgress();
+        if (_queue != null)
+        {
+            _queue.OnQueueChanged -= OnAvailabilityChanged;
+        }
     }
 
     public IReadOnlyQuest Get(QuestType type)
@@ -129,85 +88,49 @@ public class QuestManager : SingletonBehaviour<QuestManager>
         }
 
         GetEntity(type).AddProgress(amount);
-        if (!_hasUnsavedProgress)
-        {
-            _hasUnsavedProgress = true;
-            _unsavedTimer = 0f;
-        }
-
         OnQuestChanged?.Invoke();
     }
 
-    public bool TryClaim(QuestType type, out Currency reward)
+    // 화면의 진행도가 앞서 있어도 수령은 서버가 확인한 진행도로만 켠다.
+    public bool CanClaim(QuestType type)
     {
-        if (!PlayerDataManager.Instance.IsAvailable)
+        if (!PlayerDataManager.Instance.IsAvailable || _queue.IsCommandPending)
         {
-            reward = default;
             return false;
         }
 
         Quest quest = GetEntity(type);
-        if (!quest.TryClaim(out reward))
-        {
-            return false;
-        }
-
-        _repository.Save(quest);
-        OnQuestChanged?.Invoke();
-        return true;
+        return !quest.IsCompleted &&
+            PlayerDataManager.Instance.Data.GetQuestProgress(type) >= quest.CurrentStep.Target;
     }
 
-    public List<Currency> ClaimAll()
+    private void LoadQuests()
     {
-        var rewards = new List<Currency>();
-        if (!PlayerDataManager.Instance.IsAvailable)
+        PlayerData data = PlayerDataManager.Instance.Data;
+        _questsByType.Clear();
+        foreach (QuestSpec spec in PlayerDataManager.Instance.Tables.Quest.Quests)
         {
-            return rewards;
+            double progress = data.GetQuestProgress(spec.Type) + GetPendingProgress(spec.Type);
+            _questsByType.Add(spec.Type, new Quest(spec, progress, data.GetClaimedStepCount(spec.Type)));
         }
 
-        foreach (Quest quest in _questsByType.Values)
-        {
-            List<Currency> questRewards = quest.ClaimAll();
-            if (questRewards.Count == 0)
-            {
-                continue;
-            }
-
-            _repository.Save(quest);
-            rewards.AddRange(questRewards);
-        }
-
-        if (rewards.Count > 0)
-        {
-            OnQuestChanged?.Invoke();
-        }
-
-        return rewards;
+        _dailyReset = new QuestDailyReset(data.QuestResetDate);
     }
 
-    public List<Currency> CloseDay()
+    private double GetPendingProgress(QuestType type)
     {
-        var rewards = new List<Currency>();
-        if (!PlayerDataManager.Instance.IsAvailable)
+        return type switch
         {
-            return rewards;
-        }
+            QuestType.Click => _queue.PendingClicks,
+            QuestType.GoldEarned => _queue.PendingGold,
+            _ => 0d,
+        };
+    }
 
-        if (!_dailyReset.TryAdvance(PlayerDataManager.Instance.Today))
-        {
-            return rewards;
-        }
-
-        foreach (Quest quest in _questsByType.Values)
-        {
-            rewards.AddRange(quest.CloseDay());
-            _repository.Save(quest);
-        }
-
-        _repository.SaveResetDate(_dailyReset.LastResetDate);
-        _hasUnsavedProgress = false;
+    private void OnPlayerDataChanged()
+    {
+        LoadQuests();
         OnQuestChanged?.Invoke();
-        return rewards;
     }
 
     private Quest GetEntity(QuestType type)
@@ -223,20 +146,5 @@ public class QuestManager : SingletonBehaviour<QuestManager>
     private void OnAvailabilityChanged()
     {
         OnQuestChanged?.Invoke();
-    }
-
-    private void SaveUnsavedProgress()
-    {
-        if (!_hasUnsavedProgress)
-        {
-            return;
-        }
-
-        foreach (Quest quest in _questsByType.Values)
-        {
-            _repository.Save(quest);
-        }
-
-        _hasUnsavedProgress = false;
     }
 }

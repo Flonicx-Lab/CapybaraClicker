@@ -73,9 +73,9 @@ public class UI_AttendancePopup : MonoBehaviour
         _claimButton.interactable = _claimAttendance.CanExecute();
     }
 
-    private void OnClaimButtonClicked()
+    private async void OnClaimButtonClicked()
     {
-        if (_claimAttendance.Execute())
+        if (await _claimAttendance.ExecuteAsync())
         {
             _confetti.SetActive(true);
         }

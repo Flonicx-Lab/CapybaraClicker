@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 룰렛 칸별 보상 목록을 보관하는 스크립터블 오브젝트다.
-[CreateAssetMenu(menuName = "Roulette/Roulette Reward Table", fileName = "SO_RouletteRewardTable")]
 public class RouletteRewardTableSO : ScriptableObject
 {
     public const int SlotCount = 6;

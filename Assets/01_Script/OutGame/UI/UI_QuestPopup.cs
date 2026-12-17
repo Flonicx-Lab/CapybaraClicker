@@ -1,4 +1,5 @@
 ﻿using System;
+using Cysharp.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -45,7 +46,7 @@ public class UI_QuestPopup : MonoBehaviour
 
     private void OnClaimAllButtonClicked()
     {
-        _claimAllQuestsUseCase.Execute();
+        _claimAllQuestsUseCase.ExecuteAsync().Forget();
     }
 
     private void OnCloseButtonClicked()

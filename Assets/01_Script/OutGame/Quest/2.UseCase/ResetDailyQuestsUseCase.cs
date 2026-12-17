@@ -1,6 +1,6 @@
-using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 
-// 날짜가 지나면 퀘스트 하루를 닫아 받지 않은 단계 보상을 지급하고 처음 상태로 돌린다.
+// 날짜가 지나면 서버에 퀘스트 하루 초기화를 요청한다.
 public class ResetDailyQuestsUseCase
 {
     public bool CanExecute()
@@ -10,10 +10,6 @@ public class ResetDailyQuestsUseCase
 
     public void Execute()
     {
-        List<Currency> rewards = QuestManager.Instance.CloseDay();
-        foreach (Currency reward in rewards)
-        {
-            CurrencyManager.Instance.Add(reward.Type, reward.Amount);
-        }
+        PlayerDataManager.Instance.Queue.SendCommandAsync("/player/quest/reset", "{}").Forget();
     }
 }

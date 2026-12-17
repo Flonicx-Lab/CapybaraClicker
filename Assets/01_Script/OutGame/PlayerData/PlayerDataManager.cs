@@ -15,7 +15,8 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
     private readonly Stopwatch _serverClock = new();
     private AccountManager _accountManager;
     private PlayerDataRepository _repository;
-    private EconomySync _sync;
+    private readonly IGameTableRepository _tableRepository = new ServerGameTableRepository();
+    private RequestQueue _queue;
     private CancellationTokenSource _sessionCancellation;
     private CancellationTokenSource _loadCancellation;
     private UniTaskCompletionSource _loadCompletion;
@@ -25,13 +26,11 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
 
     public event Action<int> OnLoadRetry;
     public event Action OnAvailabilityChanged;
+    public event Action OnPlayerDataChanged;
 
-    public ICurrencyRepository CurrencyRepository => _repository;
-    public IUpgradeRepository UpgradeRepository => _repository;
-    public IQuestRepository QuestRepository => _repository;
-    public IAttendanceRepository AttendanceRepository => _repository;
-    public IRouletteRepository RouletteRepository => _repository;
-    public EconomySync Sync => _sync;
+    public PlayerData Data => _repository.Data;
+    public RequestQueue Queue => _queue;
+    public GameTables Tables { get; private set; }
     public bool IsLoaded { get; private set; }
     public bool IsAvailable { get; private set; }
     public DateTime Today => _serverTime.Add(_serverClock.Elapsed).Date;
@@ -69,7 +68,7 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
             return;
         }
 
-        _sync?.Tick(Time.unscaledDeltaTime);
+        _queue?.Tick(Time.unscaledDeltaTime);
         _connectionTimer += Time.unscaledDeltaTime;
         if (_connectionTimer < ConnectionCheckInterval)
         {
@@ -102,7 +101,7 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
     {
         if (isPaused && IsLoaded)
         {
-            _sync?.Flush();
+            _queue?.Flush();
         }
 
         if (!isPaused && IsLoaded)
@@ -115,17 +114,12 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
     {
         if (IsLoaded)
         {
-            _sync?.Flush();
+            _queue?.Flush();
         }
     }
 
     private void OnDestroy()
     {
-        if (_repository != null)
-        {
-            _repository.CanSave = false;
-        }
-
         if (_accountManager != null)
         {
             _accountManager.OnSessionChanged -= OnSessionChanged;
@@ -134,10 +128,6 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
         CancelLoad();
         _sessionCancellation?.Cancel();
         _sessionCancellation?.Dispose();
-        if (_repository != null)
-        {
-            _repository.OnSaveFailure -= OnRefreshFailed;
-        }
     }
 
     public UniTask LoadAsync(CancellationToken cancellationToken = default)
@@ -163,29 +153,51 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
         _loadCompletion = null;
     }
 
-    public UniTask SaveAsync() => _repository.SaveAsync();
-
     private void OnSessionChanged()
     {
         CancelLoad();
         _sessionCancellation?.Cancel();
         _sessionCancellation?.Dispose();
-        if (_repository != null)
-        {
-            _repository.CanSave = false;
-            _repository.OnSaveFailure -= OnRefreshFailed;
-        }
-
         _sessionCancellation = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
         var context = new ServerRequest(_accountManager.AccessToken, _sessionCancellation.Token);
         _repository = new PlayerDataRepository(context, _accountManager.Email);
-        _repository.OnSaveFailure += OnRefreshFailed;
-        _sync = _accountManager.IsSignedIn ? new EconomySync(context, _accountManager.Email, _repository) : null;
+        _queue = CreateQueue(context);
         IsLoaded = false;
         IsAvailable = false;
         AttendanceTableVersion = null;
         _serverClock.Reset();
         OnAvailabilityChanged?.Invoke();
+    }
+
+    private RequestQueue CreateQueue(ServerRequest context)
+    {
+        if (!_accountManager.IsSignedIn)
+        {
+            return null;
+        }
+
+        var queue = new RequestQueue(context, _accountManager.Email,
+            new PendingRequestRepository(_accountManager.Email));
+        queue.OnConfirmed += OnQueueConfirmed;
+        return queue;
+    }
+
+    private void OnQueueConfirmed(PlayerLoadResponse confirmed)
+    {
+        Apply(confirmed);
+    }
+
+    private void Apply(PlayerLoadResponse response)
+    {
+        if (!_repository.TryApply(response))
+        {
+            return;
+        }
+
+        _serverTime = response.ServerTime;
+        _serverClock.Restart();
+        AttendanceTableVersion = response.AttendanceTableVersion;
+        OnPlayerDataChanged?.Invoke();
     }
 
     private UniTask StartLoad(bool isRefresh, CancellationToken cancellationToken)
@@ -207,36 +219,18 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
         _loadCancellation = cancellation;
         IsAvailable = false;
         OnAvailabilityChanged?.Invoke();
-        LoadCoreAsync(completion, cancellation, isRefresh).Forget();
+        LoadCoreAsync(completion, cancellation).Forget();
         return completion.Task;
     }
 
-    private async UniTask LoadCoreAsync(UniTaskCompletionSource completion, CancellationTokenSource cancellation, bool isRefresh)
+    private async UniTask LoadCoreAsync(UniTaskCompletionSource completion, CancellationTokenSource cancellation)
     {
         PlayerDataRepository repository = _repository;
         try
         {
-            if (isRefresh && repository.HasPendingSave)
-            {
-                await repository.SaveAsync().AttachExternalCancellation(cancellation.Token);
-            }
-
-            repository.CanSave = false;
             PlayerLoadResponse response = await ReadWithRetryAsync(cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
-            if (isRefresh && response.Revision != repository.Revision)
-            {
-                throw new ServerRequestException(new ServerResponse(409, "서버 저장 버전이 달라 다시 로그인해야 합니다."));
-            }
-
-            if (!isRefresh)
-            {
-                repository.Apply(response);
-            }
-
-            _serverTime = response.ServerTime;
-            _serverClock.Restart();
-            AttendanceTableVersion = response.AttendanceTableVersion;
+            Apply(response);
             IsLoaded = true;
             IsAvailable = true;
             CompleteLoad(completion);
@@ -256,7 +250,6 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
         {
             if (repository == _repository)
             {
-                repository.CanSave = IsAvailable;
                 OnAvailabilityChanged?.Invoke();
             }
 
@@ -273,6 +266,7 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
                 PlayerLoadResponse response = await _repository.ReadAsync(cancellationToken);
                 var rewards = new ServerAttendanceRewardRepository("/tables/attendance_reward", response.AttendanceTableVersion);
                 await rewards.LoadAsync(cancellationToken);
+                Tables = await _tableRepository.LoadAsync(cancellationToken);
                 return response;
             }
             catch (ServerRequestException exception)
@@ -312,7 +306,6 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
 
         UnityEngine.Debug.LogWarning("서버 연결 확인에 실패해 구매와 보상 수령을 제한합니다. " + exception.Message, this);
         IsAvailable = false;
-        _repository.CanSave = false;
         OnAvailabilityChanged?.Invoke();
     }
 }

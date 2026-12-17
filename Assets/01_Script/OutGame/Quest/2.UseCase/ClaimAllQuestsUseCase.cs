@@ -1,6 +1,6 @@
-using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 
-// 모든 퀘스트 줄에서 달성한 단계를 한 번에 받고 그 보상을 재화로 지급한다.
+// 모든 퀘스트 줄에서 달성한 단계를 한 번에 받도록 서버에 요청한다.
 public class ClaimAllQuestsUseCase
 {
     public bool CanExecute()
@@ -8,14 +8,13 @@ public class ClaimAllQuestsUseCase
         return QuestManager.Instance.HasClaimable;
     }
 
-    public bool Execute()
+    public async UniTask<bool> ExecuteAsync()
     {
-        List<Currency> rewards = QuestManager.Instance.ClaimAll();
-        foreach (Currency reward in rewards)
+        if (!CanExecute())
         {
-            CurrencyManager.Instance.Add(reward.Type, reward.Amount);
+            return false;
         }
 
-        return rewards.Count > 0;
+        return await PlayerDataManager.Instance.Queue.SendCommandAsync("/player/quest/claim", "{\"_all\":true}") != null;
     }
 }

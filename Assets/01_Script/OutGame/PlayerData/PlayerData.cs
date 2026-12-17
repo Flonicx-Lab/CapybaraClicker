@@ -2,7 +2,7 @@
 using System.Globalization;
 using UnityEngine;
 
-// 서버에 저장할 재화 잔액과 업그레이드 레벨을 직렬화 가능한 배열로 보관한다.
+// 서버가 확정한 재화, 업그레이드, 수령 기록을 직렬화 가능한 배열로 보관한다.
 [Serializable]
 public class PlayerData
 {
@@ -29,19 +29,14 @@ public class PlayerData
         return _upgrades[(int)type];
     }
 
-    public void Set(Currency balance)
-    {
-        _currencies[(int)balance.Type] = balance.Amount;
-    }
-
-    public void Set(Upgrade upgrade)
-    {
-        _upgrades[(int)upgrade.Type] = upgrade.Level;
-    }
-
     public Quest GetQuest(QuestSpec spec)
     {
         return new Quest(spec, _questProgress[(int)spec.Type], _questClaimedSteps[(int)spec.Type]);
+    }
+
+    public int GetClaimedStepCount(QuestType type)
+    {
+        return _questClaimedSteps[(int)type];
     }
 
     public Attendance GetAttendance()
@@ -54,34 +49,9 @@ public class PlayerData
         return new Roulette(ParseDate(_rouletteDate), _rouletteCount);
     }
 
-    public void Set(IReadOnlyQuest quest)
+    public double GetQuestProgress(QuestType type)
     {
-        _questProgress[(int)quest.Type] = quest.Progress;
-        _questClaimedSteps[(int)quest.Type] = quest.ClaimedStepCount;
-    }
-
-    public void Set(Attendance attendance)
-    {
-        _attendanceDate = attendance.LastClaimedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        _attendanceCount = attendance.ClaimedCount;
-    }
-
-    public void Set(IReadOnlyRoulette roulette)
-    {
-        _rouletteDate = roulette.LastUsedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        _rouletteCount = roulette.UsedCount;
-    }
-
-    public void SetResetDate(DateTime resetDate)
-    {
-        _questResetDate = resetDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-    }
-
-    // 재화와 업그레이드는 서버가 확정한 값만 받는다. 퀘스트 같은 나머지 항목은 건드리지 않는다.
-    public void CopyEconomyFrom(PlayerData confirmed)
-    {
-        Array.Copy(confirmed._currencies, _currencies, _currencies.Length);
-        Array.Copy(confirmed._upgrades, _upgrades, _upgrades.Length);
+        return _questProgress[(int)type];
     }
 
     public void Validate()

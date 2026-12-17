@@ -6,7 +6,7 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 {
     private Currency[] _rewards;
     private Attendance _attendance;
-    private IAttendanceRepository _repository;
+    private RequestQueue _queue;
     private IAttendanceRewardRepository _rewardRepository;
     private DayChangeDetector _dayChangeDetector;
 
@@ -14,7 +14,7 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 
     public bool IsLoaded => _rewards != null && _attendance != null;
     public bool CanClaim => IsLoaded && PlayerDataManager.Instance.IsAvailable &&
-        _attendance.CanClaim(PlayerDataManager.Instance.Today);
+        !_queue.IsCommandPending && _attendance.CanClaim(PlayerDataManager.Instance.Today);
     public int DayIndex => _attendance.GetDayIndex(PlayerDataManager.Instance.Today);
 
     protected override void Awake()
@@ -30,11 +30,13 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
             return;
         }
 
-        _repository = PlayerDataManager.Instance.AttendanceRepository;
+        _queue = PlayerDataManager.Instance.Queue;
         _rewardRepository = new ServerAttendanceRewardRepository("/tables/attendance_reward");
-        _attendance = _repository.Load();
+        _attendance = PlayerDataManager.Instance.Data.GetAttendance();
         _dayChangeDetector = new DayChangeDetector(PlayerDataManager.Instance.Today);
         PlayerDataManager.Instance.OnAvailabilityChanged += OnAvailabilityChanged;
+        PlayerDataManager.Instance.OnPlayerDataChanged += OnPlayerDataChanged;
+        _queue.OnQueueChanged += OnAvailabilityChanged;
     }
 
     private async void Start()
@@ -74,24 +76,6 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
         }
     }
 
-    public bool TryClaim(out Currency reward)
-    {
-        reward = default;
-        if (!CanClaim)
-        {
-            return false;
-        }
-
-        reward = _rewards[DayIndex];
-        return _attendance.TryClaim(PlayerDataManager.Instance.Today);
-    }
-
-    public void SaveClaim()
-    {
-        _repository.Save(_attendance);
-        OnAttendanceChanged?.Invoke();
-    }
-
     public bool IsClaimed(int dayIndex)
     {
         return _attendance.IsClaimed(dayIndex, PlayerDataManager.Instance.Today);
@@ -112,11 +96,28 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
         if (PlayerDataManager.Instance != null)
         {
             PlayerDataManager.Instance.OnAvailabilityChanged -= OnAvailabilityChanged;
+            PlayerDataManager.Instance.OnPlayerDataChanged -= OnPlayerDataChanged;
         }
+
+        if (_queue != null)
+        {
+            _queue.OnQueueChanged -= OnAvailabilityChanged;
+        }
+    }
+
+    private void OnPlayerDataChanged()
+    {
+        _attendance = PlayerDataManager.Instance.Data.GetAttendance();
+        OnAvailabilityChanged();
     }
 
     private void OnAvailabilityChanged()
     {
+        if (!IsLoaded)
+        {
+            return;
+        }
+
         OnAttendanceChanged?.Invoke();
     }
 }

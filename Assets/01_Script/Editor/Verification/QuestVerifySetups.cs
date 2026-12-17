@@ -1,4 +1,5 @@
 using System.Collections;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -42,11 +43,8 @@ public static class QuestVerifySetups
             capybara.Hit(1d, Vector2.zero, ClickType.Manual);
         }
 
-        var claimQuestUseCase = new ClaimQuestUseCase();
-        for (int i = 0; i < QuestTableSO.StepCount; i++)
-        {
-            claimQuestUseCase.Execute(QuestType.Click);
-        }
+        // 서버는 흐른 시간만큼만 클릭을 인정하므로 한 번에 넣은 클릭은 일부만 남는다.
+        yield return new ClaimAllQuestsUseCase().ExecuteAsync().ToCoroutine();
 
         yield return "퀘스트창을 열고 클릭 줄의 다섯 단계를 모두 받았습니다.";
     }
